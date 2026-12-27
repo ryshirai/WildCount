@@ -129,7 +129,7 @@ onUnmounted(() => {
           @click="closePicker"
         />
         <div
-          class="relative z-10 flex max-h-[min(85dvh,36rem)] w-full max-w-md flex-col rounded-t-2xl border border-gold-400/25 bg-night-800 shadow-panel sm:mx-4 sm:rounded-2xl"
+          class="rf-modal-panel relative z-10 flex max-h-[min(85dvh,36rem)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl safe-bottom sm:mx-4 sm:rounded-2xl"
         >
           <div
             class="flex shrink-0 items-center justify-between gap-3 border-b border-gold-400/15 px-4 py-3 sm:px-5"

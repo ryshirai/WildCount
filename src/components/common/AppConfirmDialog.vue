@@ -54,7 +54,7 @@ function onConfirm() {
         :aria-labelledby="titleId"
         @click.self="onCancel"
       >
-        <div class="panel w-full max-w-sm space-y-4 p-5 shadow-panel" @click.stop>
+        <div class="rf-modal-panel w-full max-w-sm space-y-4 overflow-hidden rounded-2xl p-5" @click.stop>
           <h2 :id="titleId" class="font-display text-lg font-bold text-gold-200">
             {{ title }}
           </h2>

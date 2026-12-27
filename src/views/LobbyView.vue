@@ -25,6 +25,7 @@ import type {
   WireTimeControl,
   WireWinCondition,
 } from '@/online/protocol'
+import { buildInviteUrl, canNativeShare } from '@/online/inviteLink'
 import { allowLocalPlay } from '@/config/runtime'
 import { mockLobby } from '@/data/mockLobby'
 import {
@@ -43,8 +44,12 @@ import type { LobbyPlayer } from '@/types/game'
  * Keeps PC right column height stable; chat stays visible.
  */
 const settingsOpen = ref(false)
-/** Compact profile: full edit (name + icon catalog) only in modal */
+/** Profile edit (name + icon catalog) opens from self seat card or header avatar */
 const profileEditOpen = ref(false)
+/** Host leave choice dialog (leave + hand off vs dissolve for everyone) */
+const hostLeaveDialogOpen = ref(false)
+/** Dedicated dissolve confirm (triggered from settings modal danger zone) */
+const dissolveConfirmOpen = ref(false)
 
 const router = useRouter()
 const route = useRoute()
@@ -53,7 +58,8 @@ const onlineGame = useOnlineGameStore()
 
 const toast = ref<string | null>(null)
 const helpOpen = ref(false)
-const copied = ref(false)
+const copiedKind = ref<'code' | 'link' | null>(null)
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
 const starting = ref(false)
 const resumeBusy = ref(false)
 const resumeFailed = ref(false)
@@ -61,6 +67,8 @@ const resumeFailed = ref(false)
 const nameDraft = ref(onlineGame.displayName || '')
 /** Editable avatar while waiting in online lobby */
 const avatarDraft = ref(sanitizeAvatarIndex(onlineGame.avatarIndex, 0))
+
+const nativeShareAvailable = canNativeShare()
 
 const isOnline = computed(
   () =>
@@ -122,6 +130,10 @@ const readyCount = computed(() => players.value.filter((p) => p.isReady).length)
 const emptySeatCount = computed(() =>
   Math.max(0, maxPlayers.value - players.value.length),
 )
+const readyPercent = computed(() => {
+  if (players.value.length === 0) return 0
+  return Math.round((readyCount.value / players.value.length) * 100)
+})
 const canStart = computed(() => {
   if (isOnline.value) return onlineGame.canStart
   return isHost.value && players.value.length >= 2
@@ -140,8 +152,6 @@ const selfReady = computed(() => {
   const me = players.value.find((p) => p.isSelf)
   return me?.isReady ?? false
 })
-
-const selfPlayer = computed(() => players.value.find((p) => p.isSelf))
 
 const selectedAvatarMeta = computed(
   () => AVATAR_ASSETS[avatarDraft.value] ?? AVATAR_ASSETS[0]!,
@@ -193,14 +203,36 @@ const settingsTags = computed((): string[] => {
   return tags
 })
 
-/** Why the host cannot start yet (shown near the start button, not inside it). */
-const startBlockedReason = computed((): string | null => {
-  if (!isHost.value) return null
-  if (players.value.length < 2) return '開始には2人以上必要です'
-  if (isOnline.value && readyCount.value < players.value.length) {
-    return `全員の準備完了が必要です（${readyCount.value}/${players.value.length}）`
+/** Concise status hint shown in the slim bottom dock. */
+const dockStatusHint = computed((): { text: string; tone: 'ready' | 'muted' } | null => {
+  if (isHost.value) {
+    if (players.value.length < 2) {
+      return { text: 'あと1人参加すると開始できます', tone: 'muted' }
+    }
+    if (isOnline.value && readyCount.value < players.value.length) {
+      const remaining = players.value.length - readyCount.value
+      return {
+        text: `あと${remaining}人の準備完了で開始できます`,
+        tone: 'muted',
+      }
+    }
+    if (canStart.value) {
+      return { text: '全員準備完了 — ゲームを開始できます', tone: 'ready' }
+    }
+    return { text: 'まだ開始できません', tone: 'muted' }
   }
-  if (!canStart.value) return 'まだ開始できません'
+  if (isOnline.value) {
+    if (!selfReady.value) {
+      return { text: '準備できたら「準備完了」を押してください', tone: 'muted' }
+    }
+    if (readyCount.value < players.value.length) {
+      return {
+        text: `他の参加者の準備を待っています（${readyCount.value}/${players.value.length}）`,
+        tone: 'muted',
+      }
+    }
+    return { text: '全員準備完了 — ホストの開始待ちです', tone: 'ready' }
+  }
   return null
 })
 
@@ -216,6 +248,32 @@ function showToast(msg: string) {
 
 function dismissToast() {
   toast.value = null
+}
+
+function markCopied(kind: 'code' | 'link') {
+  copiedKind.value = kind
+  if (copiedTimer) clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => {
+    if (copiedKind.value === kind) copiedKind.value = null
+  }, 1600)
+}
+
+function burstFromEvent(
+  ev: MouseEvent | undefined,
+  palette: 'gold' | 'cyan' = 'gold',
+) {
+  const target = ev?.currentTarget
+  if (target instanceof HTMLElement) {
+    const r = target.getBoundingClientRect()
+    emitParticleBurst({
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+      count: 14,
+      palette,
+      speed: 5.4,
+      gravity: 0.2,
+    })
+  }
 }
 
 // Surface store errors / events (Japanese copy from errorMessages)
@@ -316,27 +374,46 @@ async function bootstrapOnline() {
 
 async function copyCode(ev?: MouseEvent) {
   playSfx('ui_tick', { pitch: 1.15 })
-  const target = ev?.currentTarget
-  if (target instanceof HTMLElement) {
-    const r = target.getBoundingClientRect()
-    emitParticleBurst({
-      x: r.left + r.width / 2,
-      y: r.top + r.height / 2,
-      count: 14,
-      palette: 'gold',
-      speed: 5.4,
-      gravity: 0.2,
-    })
-  }
+  burstFromEvent(ev, 'gold')
   try {
     await navigator.clipboard.writeText(roomCode.value)
-    copied.value = true
+    markCopied('code')
     showToast('ルームコードをコピーしました')
-    window.setTimeout(() => {
-      copied.value = false
-    }, 1500)
   } catch {
     showToast(`コード: ${roomCode.value}`)
+  }
+}
+
+async function copyInviteLink(ev?: MouseEvent) {
+  playSfx('ui_tick', { pitch: 1.2 })
+  burstFromEvent(ev, 'cyan')
+  const url = buildInviteUrl(roomCode.value)
+  try {
+    await navigator.clipboard.writeText(url)
+    markCopied('link')
+    showToast('招待リンクをコピーしました')
+  } catch {
+    showToast(`招待URL: ${url}`)
+  }
+}
+
+async function shareInvite(ev?: MouseEvent) {
+  if (!nativeShareAvailable) {
+    await copyInviteLink(ev)
+    return
+  }
+  playSfx('ui_tick', { pitch: 1.18 })
+  const url = buildInviteUrl(roomCode.value)
+  try {
+    await navigator.share({
+      title: 'Wild Count へ招待',
+      text: `Wild Count のルーム（${roomCode.value}）で一緒に遊ぼう！`,
+      url,
+    })
+  } catch (e) {
+    // Ignore user-cancelled share sheet; fall back to clipboard on other errors
+    if (e instanceof DOMException && e.name === 'AbortError') return
+    await copyInviteLink(ev)
   }
 }
 
@@ -345,18 +422,7 @@ function toggleReady(ev?: MouseEvent) {
   const nextReady = !selfReady.value
   playSfx('ui_tick', { pitch: nextReady ? 1.18 : 0.9 })
   if (nextReady) {
-    const target = ev?.currentTarget
-    if (target instanceof HTMLElement) {
-      const r = target.getBoundingClientRect()
-      emitParticleBurst({
-        x: r.left + r.width / 2,
-        y: r.top + r.height / 2,
-        count: 16,
-        palette: 'cyan',
-        speed: 5.8,
-        gravity: 0.2,
-      })
-    }
+    burstFromEvent(ev, 'cyan')
   }
   onlineGame.setReady(nextReady)
 }
@@ -402,16 +468,24 @@ function startGame() {
   void router.push({ name: 'game' })
 }
 
-function leaveLobby() {
+function leaveLobbyNow() {
+  hostLeaveDialogOpen.value = false
   if (isOnline.value) {
     onlineGame.leave()
   }
   void router.push({ name: 'home' })
 }
 
-const dissolveConfirmOpen = ref(false)
+function onClickLeaveButton() {
+  if (isOnline.value && isHost.value) {
+    hostLeaveDialogOpen.value = true
+    return
+  }
+  leaveLobbyNow()
+}
 
-function requestDissolveRoom() {
+function requestDissolveFromSettings() {
+  settingsOpen.value = false
   dissolveConfirmOpen.value = true
 }
 
@@ -422,6 +496,7 @@ function cancelDissolveRoom() {
 /** Host: dissolve room for everyone still in lobby. */
 function confirmDissolveRoom() {
   dissolveConfirmOpen.value = false
+  hostLeaveDialogOpen.value = false
   if (!isOnline.value || !onlineGame.isHost) return
   onlineGame.endRoom()
   void router.push({ name: 'home' })
@@ -433,6 +508,7 @@ watch(
   (code) => {
     if (code === 'ROOM_CLOSED') {
       dissolveConfirmOpen.value = false
+      hostLeaveDialogOpen.value = false
       void router.replace({ name: 'home' })
     }
   },
@@ -495,6 +571,16 @@ function closeSettings() {
 
 function onLobbyModalKeydown(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
+  if (hostLeaveDialogOpen.value) {
+    e.preventDefault()
+    hostLeaveDialogOpen.value = false
+    return
+  }
+  if (dissolveConfirmOpen.value) {
+    e.preventDefault()
+    dissolveConfirmOpen.value = false
+    return
+  }
   if (profileEditOpen.value) {
     e.preventDefault()
     closeProfileEdit()
@@ -507,7 +593,11 @@ function onLobbyModalKeydown(e: KeyboardEvent) {
 }
 
 const anyLobbyModalOpen = computed(
-  () => profileEditOpen.value || settingsOpen.value,
+  () =>
+    profileEditOpen.value ||
+    settingsOpen.value ||
+    hostLeaveDialogOpen.value ||
+    dissolveConfirmOpen.value,
 )
 
 watch(anyLobbyModalOpen, (isOpen) => {
@@ -521,6 +611,7 @@ watch(anyLobbyModalOpen, (isOpen) => {
 })
 
 onUnmounted(() => {
+  if (copiedTimer) clearTimeout(copiedTimer)
   window.removeEventListener('keydown', onLobbyModalKeydown)
   if (anyLobbyModalOpen.value) {
     document.documentElement.style.overflow = ''
@@ -549,7 +640,6 @@ function onAvatarPick(index: number) {
   const next = sanitizeAvatarIndex(index, 0)
   avatarDraft.value = next
   if (onlineGame.avatarIndex === next) {
-    // Still re-send so seat stays in sync if store was ahead of server
     const self = onlineGame.view?.players.find((p) => p.id === onlineGame.playerId)
     if (self && self.avatarIndex === next) return
   }
@@ -622,7 +712,6 @@ watch(
   () => onlineGame.displayName,
   (n) => {
     if (n && n !== nameDraft.value.trim()) {
-      // Only overwrite if draft looks stale (empty or equal to previous store value)
       if (!nameDraft.value.trim()) nameDraft.value = n
     }
   },
@@ -664,14 +753,38 @@ watch(
 
 <template>
   <!--
-    Lobby shell: fixed chrome (header + sticky CTA) + scrollable body.
-    Priority: participants → ready → capacity → code → start → chat → settings → profile.
+    Lobby shell: fixed chrome (header + slim sticky CTA) + scrollable body.
+    Single source of truth for participant/ready counts, smart invite empty slot,
+    and host leave/dissolve dialog out of the bottom dock.
   -->
   <div class="page-fixed desert-bg safe-x">
     <FxParticleCanvas :ambient="true" :heat="allReady ? 'warm' : 'none'" />
 
     <AppHeader :sticky="false">
       <template #actions>
+        <button
+          v-if="isOnline"
+          type="button"
+          class="flex items-center gap-1.5 rounded-full border border-teal-soft/45 bg-night-950/75 py-0.5 pl-0.5 pr-2 text-xs font-medium text-sand transition hover:border-teal-soft/80 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="onlineGame.connection !== 'open'"
+          title="プロフィールを変更"
+          aria-label="プロフィールを変更"
+          @click="openProfileEdit"
+        >
+          <span
+            class="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-teal-soft/60 bg-night-900"
+          >
+            <img
+              :src="avatarSrc(selectedAvatarMeta.id)"
+              :alt="selectedAvatarMeta.name"
+              class="h-full w-full object-cover"
+              draggable="false"
+            />
+          </span>
+          <span class="hidden max-w-[6rem] truncate sm:inline">
+            {{ nameDraft.trim() || 'プロフィール' }}
+          </span>
+        </button>
         <button
           type="button"
           class="btn-ghost btn-sm"
@@ -681,7 +794,11 @@ watch(
         >
           説明
         </button>
-        <button type="button" class="btn-ghost btn-sm" @click="leaveLobby">
+        <button
+          type="button"
+          class="btn-ghost btn-sm"
+          @click="onClickLeaveButton"
+        >
           退出
         </button>
       </template>
@@ -689,7 +806,7 @@ watch(
 
     <div class="min-h-0 flex-1 overflow-y-auto">
       <div
-        class="relative mx-auto w-full max-w-lg px-4 py-4 sm:max-w-2xl sm:py-5 md:max-w-[900px] md:px-5 lg:max-w-[1100px] lg:px-6 lg:py-6"
+        class="relative mx-auto w-full max-w-lg px-4 py-3.5 sm:max-w-2xl sm:py-4 md:max-w-[920px] md:px-5 lg:max-w-[1100px] lg:px-6 lg:py-5"
       >
         <!-- Disconnect / reconnect (P1-4) -->
         <div
@@ -722,83 +839,129 @@ watch(
           <button
             type="button"
             class="btn-ghost btn-sm mt-2"
-            @click="leaveLobby"
+            @click="leaveLobbyNow"
           >
             ホームへ
           </button>
         </div>
 
-        <!-- Horizontal room code hero: embossed code plate + copy + capacity -->
+        <!-- Horizontal room code & invite hero (dedicated to invite actions) -->
         <header
-          class="rf-lobby-hero mb-4 flex flex-col gap-2.5 px-3.5 py-3 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5"
-          aria-label="ルーム情報"
+          class="rf-lobby-hero mb-3.5 flex flex-col gap-2.5 px-3.5 py-3 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5"
+          aria-label="ルーム招待情報"
         >
-          <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <span
               class="shrink-0 text-[11px] font-semibold tracking-wider text-gold-300/85 sm:text-xs"
             >
               ルームコード
             </span>
-            <span
-              class="rf-code-plate font-num text-xl font-extrabold tracking-[0.24em] text-gold-100 sm:text-2xl sm:tracking-[0.28em]"
+            <button
+              type="button"
+              class="rf-code-plate relative cursor-pointer font-num text-xl font-extrabold tracking-[0.24em] text-gold-100 transition hover:border-gold-300/65 sm:text-2xl sm:tracking-[0.28em]"
+              :class="copiedKind === 'code' ? 'copy-flash border-gold-300/80' : ''"
+              title="タップしてルームコードをコピー"
+              @click="copyCode($event)"
             >
+              <FxSparkleBurst
+                v-if="copiedKind === 'code'"
+                density="sm"
+                palette="gold"
+              />
               {{ roomCode }}
-            </span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 sm:justify-end">
             <button
               type="button"
               class="btn-ghost btn-sm relative shrink-0 border-gold-400/35 hover:border-gold-300/60"
-              :class="copied ? 'copy-flash border-gold-300/70 text-gold-100' : ''"
+              :class="
+                copiedKind === 'code'
+                  ? 'border-gold-300/75 text-gold-100'
+                  : ''
+              "
               @click="copyCode($event)"
             >
-              <FxSparkleBurst v-if="copied" density="sm" palette="gold" />
-              {{ copied ? 'コピー済み' : 'コピー' }}
+              {{ copiedKind === 'code' ? '✓ コード済' : 'コードコピー' }}
             </button>
-          </div>
-          <div
-            class="flex flex-wrap items-center gap-2 text-xs sm:justify-end sm:text-sm"
-          >
-            <span class="chip chip-gold !py-0.5 font-num">
-              参加者 {{ players.length }}/{{ maxPlayers }}
-            </span>
-            <span
-              class="chip !py-0.5 font-num"
+            <button
+              type="button"
+              class="btn-ghost btn-sm relative shrink-0 border-teal-soft/45 bg-teal-deep/25 text-teal-soft hover:border-teal-soft/80 hover:text-[#b4fff8]"
               :class="
-                allReady
-                  ? 'chip-teal shadow-[0_0_14px_rgba(46,230,214,0.28)]'
-                  : 'chip-muted'
+                copiedKind === 'link'
+                  ? 'copy-flash border-[#42f5e6]/80 text-[#b4fff8]'
+                  : ''
               "
+              @click="copyInviteLink($event)"
             >
-              準備 {{ readyCount }}/{{ players.length || 0 }}
-            </span>
+              <FxSparkleBurst
+                v-if="copiedKind === 'link'"
+                density="sm"
+                palette="gold"
+              />
+              {{ copiedKind === 'link' ? '✓ リンク済' : '招待リンク' }}
+            </button>
+            <button
+              v-if="nativeShareAvailable"
+              type="button"
+              class="btn-ghost btn-sm shrink-0 border-gold-400/30"
+              @click="shareInvite($event)"
+            >
+              共有
+            </button>
           </div>
         </header>
 
         <!--
-          Main IA: lg 2-col (participants hero | settings + chat).
-          SP: participants first, then settings, then chat.
+          Main IA: md+ 2-col (emerald felt table lounge | settings + chat).
+          SP: table lounge (compact thanks to smart empty slot) → settings → chat.
         -->
         <div
-          class="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1.25fr)_minmax(240px,0.95fr)] md:items-start md:gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:gap-5"
+          class="flex flex-col gap-3.5 sm:gap-4 md:grid md:grid-cols-[minmax(0,1.25fr)_minmax(240px,0.95fr)] md:items-start md:gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:gap-5"
         >
-          <!-- Left: participants (hero) -->
-          <section class="order-1 min-w-0 md:order-none" aria-label="参加者">
-            <div class="mb-3 flex items-end justify-between gap-2">
-              <h2 class="text-base font-semibold text-gold-200 sm:text-lg">
-                参加者
-              </h2>
-              <p class="text-xs text-sand-dim sm:text-sm">
-                <span class="font-semibold text-sand">{{ players.length }}</span>
-                <span class="text-sand-dim"> / {{ maxPlayers }}人</span>
-                <span class="mx-1.5 text-gold-400/40" aria-hidden="true">·</span>
-                準備
+          <!-- Left: emerald felt table lounge (participants hero) -->
+          <section
+            class="rf-surface rf-surface--table order-1 min-w-0 p-3.5 sm:p-4 md:order-none lg:p-5"
+            :class="allReady ? 'rf-surface--table-ready' : ''"
+            aria-label="参加者"
+          >
+            <!-- Single source of truth for participant & ready status -->
+            <div class="mb-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <h2 class="text-sm font-semibold text-gold-200 sm:text-base">
+                    テーブル参加者
+                  </h2>
+                  <span class="chip chip-gold !py-0.5 font-num text-[11px]">
+                    {{ players.length }}/{{ maxPlayers }}人
+                  </span>
+                </div>
                 <span
-                  class="font-semibold"
-                  :class="allReady ? 'text-teal-soft' : 'text-sand'"
+                  class="chip !py-0.5 font-num text-[11px]"
+                  :class="
+                    allReady
+                      ? 'chip-teal shadow-[0_0_14px_rgba(46,230,214,0.28)]'
+                      : 'chip-muted'
+                  "
                 >
-                  {{ readyCount }}
+                  準備 {{ readyCount }}/{{ players.length || 0 }}
                 </span>
-                / {{ players.length || 0 }}
-              </p>
+              </div>
+              <div
+                class="rf-ready-progress"
+                role="progressbar"
+                :aria-valuenow="readyCount"
+                :aria-valuemin="0"
+                :aria-valuemax="Math.max(1, players.length)"
+                aria-label="準備完了の進捗"
+              >
+                <div
+                  class="rf-ready-progress__bar"
+                  :class="allReady ? 'rf-ready-progress__bar--full' : ''"
+                  :style="{ width: `${readyPercent}%` }"
+                />
+              </div>
             </div>
 
             <ul
@@ -816,6 +979,18 @@ watch(
                     : '',
                 ]"
               >
+                <!-- Self profile edit shortcut directly on own seat card -->
+                <button
+                  v-if="isOnline && p.isSelf"
+                  type="button"
+                  class="absolute right-2 top-2 rounded-full border border-teal-soft/40 bg-night-950/80 px-2 py-0.5 text-[10px] font-semibold text-teal-soft transition hover:border-teal-soft/80 hover:text-[#b4fff8] disabled:cursor-not-allowed disabled:opacity-50"
+                  :disabled="onlineGame.connection !== 'open'"
+                  aria-label="自分の名前とアイコンを変更"
+                  @click="openProfileEdit"
+                >
+                  編集
+                </button>
+
                 <!-- Ready check badge on avatar -->
                 <div class="relative mb-1.5">
                   <PlayerAvatar
@@ -874,27 +1049,48 @@ watch(
                 </div>
               </li>
 
-              <!-- Empty seats: etched velvet slot waiting for players -->
-              <li
-                v-for="n in emptySeatCount"
-                :key="`empty-${n}`"
-                class="rf-lobby-seat--empty flex flex-col items-center justify-center rounded-2xl px-2.5 py-4 text-center sm:py-5"
-              >
-                <span
-                  class="mb-2 flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-gold-400/22 bg-night-950/40 text-gold-300/35 sm:h-14 sm:w-14"
-                  aria-hidden="true"
+              <!-- Smart single empty seat: doubles as an interactive invite button -->
+              <li v-if="emptySeatCount > 0" class="flex">
+                <button
+                  type="button"
+                  class="rf-lobby-seat--invite flex w-full flex-col items-center justify-center rounded-2xl px-2.5 py-4 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 sm:py-5"
+                  @click="copyInviteLink($event)"
                 >
-                  <span class="text-sm opacity-75">✦</span>
-                </span>
-                <span class="text-[11px] text-sand-dim/75">参加待ち</span>
+                  <span
+                    class="mb-2 flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-gold-400/45 bg-night-950/55 text-lg font-bold text-gold-200 sm:h-12 sm:w-12"
+                    aria-hidden="true"
+                  >
+                    ＋
+                  </span>
+                  <span class="text-xs font-semibold text-gold-100">
+                    友だちを招待
+                  </span>
+                  <span class="mt-0.5 text-[10px] text-sand-dim">
+                    リンクをコピー
+                  </span>
+                </button>
               </li>
             </ul>
+
+            <!-- Remaining capacity note (compact, replaces 8+ empty filler slots) -->
+            <p class="mt-3 text-center text-[11px] text-sand-dim/85 sm:text-xs">
+              <template v-if="emptySeatCount > 0">
+                あと最大
+                <span class="font-num font-semibold text-sand">
+                  {{ emptySeatCount }}
+                </span>
+                人参加できます（2〜{{ maxPlayers }}人）
+              </template>
+              <template v-else>
+                満席です（{{ players.length }}/{{ maxPlayers }}人）
+              </template>
+            </p>
           </section>
 
-          <!-- Right column: settings summary + chat (detail opens modal — no page stretch) -->
+          <!-- Right column: settings summary + chat -->
           <div
             v-if="isOnline"
-            class="order-2 flex min-w-0 flex-col gap-3 md:order-none md:gap-3 lg:gap-4"
+            class="order-2 flex min-w-0 flex-col gap-3 md:order-none md:gap-3.5"
           >
             <!-- Room settings: Royal Fever tags card; full panels in modal -->
             <section
@@ -926,14 +1122,15 @@ watch(
               </button>
             </section>
 
-            <!-- Chat (fills right column; not pushed by settings expand) -->
+            <!-- Chat wrapped in matching Royal Fever card frame -->
             <section
-              class="h-48 min-h-[11rem] sm:h-56 md:h-[min(22rem,40vh)] md:min-h-[14rem] lg:h-[min(28rem,52vh)] lg:min-h-[18rem]"
+              class="rf-surface h-52 min-h-[12rem] overflow-hidden p-1.5 sm:h-56 md:h-[min(23rem,42vh)] md:min-h-[14rem] lg:h-[min(28rem,52vh)] lg:min-h-[18rem]"
               aria-label="ルームチャット"
             >
               <ChatPanel
                 class="h-full"
                 compact
+                embedded
                 :messages="onlineGame.chatMessages"
                 :self-player-id="onlineGame.playerId"
                 :avatar-for-player="lobbyChatAvatar"
@@ -948,124 +1145,72 @@ watch(
       </div>
     </div>
 
-    <!-- Sticky action dock: profile (aux) · ready · start · dissolve (danger, right) -->
+    <!-- Slim sticky action dock: Ready + Start/Waiting + single status hint -->
     <div
-      class="rf-lobby-dock z-20 shrink-0 backdrop-blur-md safe-bottom"
+      class="rf-lobby-dock z-20 shrink-0 safe-bottom"
       role="region"
       aria-label="ロビー操作"
     >
       <div
-        class="mx-auto flex w-full max-w-lg flex-col gap-2.5 px-4 py-2.5 sm:max-w-2xl sm:py-3 md:max-w-[900px] md:flex-row md:items-center md:gap-3 lg:max-w-[1100px] lg:gap-4"
+        class="mx-auto flex w-full max-w-lg flex-col gap-1.5 px-4 py-2.5 sm:max-w-2xl sm:py-3 md:max-w-[920px] md:px-5 lg:max-w-[1100px] lg:px-6"
       >
-        <!-- Compact profile summary (online only) — auxiliary, not hero -->
         <div
-          v-if="isOnline"
-          class="flex min-w-0 items-center gap-2.5 rounded-xl border border-gold-400/20 bg-night-950/65 px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,246,207,0.08)] md:max-w-[12rem] md:shrink-0 lg:max-w-[14rem]"
-        >
-          <button
-            type="button"
-            class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-teal-soft/65 bg-night-900/80 shadow-[0_0_10px_rgba(46,230,214,0.28)] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50"
-            :disabled="onlineGame.connection !== 'open'"
-            :aria-label="`${selectedAvatarMeta.name} — プロフィールを変更`"
-            @click="openProfileEdit"
-          >
-            <img
-              :src="avatarSrc(selectedAvatarMeta.id)"
-              :alt="selectedAvatarMeta.name"
-              class="h-full w-full object-cover"
-              draggable="false"
-            />
-          </button>
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium leading-tight text-sand">
-              {{ nameDraft.trim() || selfPlayer?.name || 'プレイヤー' }}
-            </p>
-            <p class="truncate text-[10px] text-sand-dim">
-              {{ selectedAvatarMeta.name }}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="btn-ghost btn-sm shrink-0 !px-2"
-            :disabled="onlineGame.connection !== 'open'"
-            @click="openProfileEdit"
-          >
-            変更
-          </button>
-        </div>
-
-        <div
-          class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
+          class="flex items-center gap-2 sm:gap-3"
+          :class="!isOnline ? 'justify-center' : ''"
         >
           <button
             v-if="isOnline"
             type="button"
-            class="w-full sm:w-auto sm:min-w-[8.5rem]"
-            :class="
+            class="shrink-0"
+            :class="[
+              isHost ? 'flex-1 sm:flex-none sm:min-w-[9.5rem]' : 'flex-1 sm:flex-none sm:min-w-[10.5rem]',
               selfReady
                 ? 'btn-ghost border-[#42f5e6]/45 text-[#b4fff8]'
-                : 'btn-teal'
-            "
+                : 'btn-teal',
+            ]"
             :disabled="onlineGame.connection !== 'open'"
             @click="toggleReady($event)"
           >
             {{ selfReady ? '✓ 準備OK' : '準備完了' }}
           </button>
 
-          <div class="flex min-w-0 flex-1 flex-col gap-1 sm:items-stretch">
-            <button
-              v-if="isHost"
-              type="button"
-              class="w-full sm:min-w-[11rem]"
-              :class="
-                canStart && !starting
-                  ? 'btn-gold rf-start-ready'
-                  : 'btn-ghost opacity-70'
-              "
-              :disabled="!canStart || starting"
-              @click="startGame"
-            >
-              {{ starting ? '開始中…' : 'ゲームを開始' }}
-            </button>
-            <div
-              v-else
-              class="w-full rounded-xl border border-gold-400/20 bg-night-800/60 px-4 py-2.5 text-center text-sm text-sand-dim sm:min-w-[11rem]"
-            >
-              {{
-                isOnline && readyCount < players.length
-                  ? '全員の準備完了を待っています…'
-                  : 'ホストの開始を待っています…'
-              }}
-            </div>
-            <p
-              v-if="isHost && startBlockedReason"
-              class="text-center text-[11px] text-sand-dim sm:text-left"
-            >
-              {{ startBlockedReason }}
-            </p>
-            <p
-              v-else-if="isHost && canStart"
-              class="text-center text-[11px] text-teal-soft/90 sm:text-left"
-            >
-              全員準備完了 — 開始できます
-            </p>
-            <p
-              v-else-if="isOnline && !isHost"
-              class="text-center text-[11px] text-sand-dim sm:text-left"
-            >
-              準備 {{ readyCount }}/{{ players.length }}
-            </p>
-          </div>
-
           <button
-            v-if="isOnline && isHost"
+            v-if="isHost"
             type="button"
-            class="btn-sm w-full border border-red-400/45 bg-transparent px-3 py-2 text-red-200 transition hover:border-red-400/65 hover:bg-red-950/35 sm:ml-auto sm:w-auto"
-            @click="requestDissolveRoom"
+            class="flex-1"
+            :class="
+              canStart && !starting
+                ? 'btn-gold rf-start-ready'
+                : 'btn-ghost opacity-70'
+            "
+            :disabled="!canStart || starting"
+            @click="startGame"
           >
-            ルームを解散
+            {{ starting ? '開始中…' : 'ゲームを開始' }}
           </button>
+          <div
+            v-else
+            class="flex flex-1 items-center justify-center rounded-xl border border-gold-400/20 bg-night-900/75 px-3 py-2.5 text-center text-xs font-medium text-sand-dim sm:text-sm"
+          >
+            {{
+              isOnline && readyCount < players.length
+                ? '全員の準備待ち…'
+                : 'ホストの開始待ち…'
+            }}
+          </div>
         </div>
+
+        <p
+          v-if="dockStatusHint"
+          class="text-center text-[11px] leading-tight sm:text-xs"
+          :class="
+            dockStatusHint.tone === 'ready'
+              ? 'font-medium text-teal-soft'
+              : 'text-sand-dim'
+          "
+        >
+          {{ dockStatusHint.text }}
+        </p>
       </div>
     </div>
 
@@ -1085,7 +1230,7 @@ watch(
           @click="closeSettings"
         />
         <div
-          class="relative z-10 flex max-h-[min(88dvh,40rem)] w-full max-w-lg flex-col rounded-t-2xl border border-gold-400/25 bg-night-800 shadow-panel sm:mx-4 sm:rounded-2xl lg:max-w-xl"
+          class="rf-modal-panel relative z-10 flex max-h-[min(88dvh,40rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl safe-bottom sm:mx-4 sm:rounded-2xl lg:max-w-xl"
         >
           <div
             class="flex shrink-0 items-center justify-between gap-3 border-b border-gold-400/15 px-4 py-3 sm:px-5"
@@ -1144,6 +1289,28 @@ watch(
               :disabled="onlineGame.connection !== 'open'"
               @apply="applyTimeControl"
             />
+
+            <!-- Host-only room danger zone tucked cleanly at the bottom of settings -->
+            <div
+              v-if="isHost"
+              class="mt-2 rounded-xl border border-red-400/25 bg-red-950/20 p-3"
+            >
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-red-200">ルームを解散</p>
+                  <p class="mt-0.5 text-[11px] text-sand-dim">
+                    全員をホームに戻し、このルームを終了します
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn-sm shrink-0 rounded-xl border border-red-400/45 bg-transparent px-3 py-1.5 text-red-200 transition hover:border-red-400/75 hover:bg-red-950/40"
+                  @click="requestDissolveFromSettings"
+                >
+                  ルームを解散
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1165,7 +1332,7 @@ watch(
           @click="closeProfileEdit"
         />
         <div
-          class="relative z-10 flex max-h-[min(88dvh,40rem)] w-full max-w-md flex-col rounded-t-2xl border border-gold-400/25 bg-night-800 shadow-panel sm:mx-4 sm:rounded-2xl"
+          class="rf-modal-panel relative z-10 flex max-h-[min(88dvh,40rem)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl safe-bottom sm:mx-4 sm:rounded-2xl"
         >
           <div
             class="flex shrink-0 items-center justify-between gap-3 border-b border-gold-400/15 px-4 py-3 sm:px-5"
@@ -1224,6 +1391,45 @@ watch(
       </div>
     </Teleport>
 
+    <!-- Host leave vs dissolve choice dialog (triggered from header 退出) -->
+    <AppConfirmDialog
+      v-model:open="hostLeaveDialogOpen"
+      title="ルームから退出しますか？"
+    >
+      <p>
+        <template v-if="players.length > 1">
+          自分だけ退出すると、他の参加者にホスト権限が引き継がれます。ルーム自体を閉じたい場合は「ルームを解散」を選んでください。
+        </template>
+        <template v-else>
+          現在あなただけが参加しています。退出するか、ルームを解散して終了できます。
+        </template>
+      </p>
+      <template #actions>
+        <button
+          type="button"
+          class="btn-gold w-full"
+          @click="leaveLobbyNow"
+        >
+          {{ players.length > 1 ? '自分だけ退出する' : '退出する' }}
+        </button>
+        <button
+          type="button"
+          class="btn-danger w-full"
+          @click="confirmDissolveRoom"
+        >
+          ルームを解散する（全員終了）
+        </button>
+        <button
+          type="button"
+          class="btn-ghost w-full"
+          @click="hostLeaveDialogOpen = false"
+        >
+          キャンセル
+        </button>
+      </template>
+    </AppConfirmDialog>
+
+    <!-- Dedicated dissolve confirmation (triggered from settings modal) -->
     <AppConfirmDialog
       v-model:open="dissolveConfirmOpen"
       title="ルームを解散しますか？"

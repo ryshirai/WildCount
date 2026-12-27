@@ -5634,3 +5634,54 @@
 1. ブラウザで `/`（ホーム）・`/lobby`（待機ロビー）・`/game?mock=1`（対戦卓）・`/result?mock=1`（Balatro 式加算コンボ公開）を通し確認
 2. 必要なら見せ場用の録音音源（`.mp3`）を `public/sfx/` へ配置して試聴・微調整
 3. 問題なければ Phase V1〜V5 の変更をコミット
+
+
+## 2026-12-27 — トップページ＆待機ロビーの情報設計・ビジュアル・UX見直し
+
+### 背景・目的
+- Phase V5 で Royal Fever トーンへの質感統一を完了したあと、トップページ（`HomeView.vue`）と待機ロビー（`LobbyView.vue`）について、PC・スマホ双方での情報設計・ファーストビュー密度・招待体験・世界観のつながりを見直した。
+
+### 実施内容
+1. **招待リンク＆コード正規化ヘルパー新設**（`src/online/inviteLink.ts`, `tests/online/inviteLink.test.ts`）
+   - ルームコード正規化（全角英数→半角・大文字・最大6文字）、`?code=` / `?join=` クエリ抽出、`/?code=XXXXXX` 招待URL生成、Web Share API 利用判定を共通化。
+2. **トップページ（`HomeView.vue`）刷新**
+   - 画面上部にスリムなユーティリティバー（アイブロー・遊び方・音/振動設定）を配置し、下部の折りたたみ「ゲーム設定」を**サウンド・触覚設定モーダル**へ移設してトップをスリム化。
+   - ヒーロー帯に既存 `BidCard`（`+15` / 自札 `?` / `×2`、`describe=false`）を使った扇形ミニカード装飾を追加し、対戦卓との世界観を接続（`prefers-reduced-motion` で静止）。
+   - 「ルームを作る」と「コードで参加」をエメラルドフェルト質感の**1枚の統合プレイカード**（`.rf-surface--table`）へ集約し、`onlineGame.lastError` の重複表示を解消。
+   - 招待URL（`/?code=XXXXXX`）で開いた際にコードを自動入力し、最優先で「招待ルームに参加」バナーを表示する導線を追加。
+3. **待機ロビー（`LobbyView.vue`）刷新**
+   - コードヒーローを招待アクション専用（コードプレートタップコピー・コードコピー・**招待リンクコピー**・対応端末のネイティブ共有）に整理し、人数・準備数の重複表示を排除。
+   - 参加者エリアをエメラルドフェルトのテーブルラウンジ枠（`.rf-surface--table` / 全員準備時 `.rf-surface--table-ready`）で囲み、**準備完了プログレスバー**を追加。
+   - 空席10枠の常時羅列を廃止し、**「＋ 友だちを招待」アクション付き空席カード1枠＋残り参加可能人数テキスト**のスマート表示へ変更。
+   - 自分の席カード上の「編集」バッジとヘッダーの自分アバターからプロフィール編集を開けるようにし、下部固定ドックからプロフィール小箱と「ルームを解散」を外して**準備完了＋開始＋1行ガイド**へ大幅スリム化。
+   - ホストがヘッダーの「退出」を押した際に「自分だけ退出する（ホスト移譲）／ルームを解散する（全員終了）／キャンセル」を選べる選択ダイアログを追加し、ルーム設定モーダル最下部にも控えめな解散導線を配置。
+4. **モーダル質感統一＆スタイル追加**（`src/styles/main.css`, `AvatarPicker.vue`, `AppConfirmDialog.vue`, `docs/ui-mock.md`）
+   - `.rf-modal-panel`・`.rf-surface--table`・`.rf-hero-cards`・`.rf-ready-progress`・`.rf-lobby-seat--invite` を追加し、トップ・ロビー間の質感とモーダル枠を統一。
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `src/online/inviteLink.ts` | コード正規化・招待URL生成・クエリ抽出ヘルパー（新規） |
+| `tests/online/inviteLink.test.ts` | 招待URLヘルパー単体テスト（新規） |
+| `src/styles/main.css` | テーブルラウンジ枠・扇形ミニカード・準備プログレス・招待空席・モーダル統一スタイル追加 |
+| `src/views/HomeView.vue` | 統合プレイカード・招待URL自動参加・扇形カード装飾・設定モーダル化・エラー重複解消 |
+| `src/views/LobbyView.vue` | スマート空席・招待リンクコピー/共有・準備プログレス・スリム下部ドック・ホスト退出/解散ダイアログ |
+| `src/components/common/AvatarPicker.vue` | モーダル枠を `.rf-modal-panel` へ統一 |
+| `src/components/common/AppConfirmDialog.vue` | 確認ダイアログ枠を `.rf-modal-panel` へ統一 |
+| `docs/ui-mock.md` | トップ・ロビー現状仕様を同期 |
+| `docs/work-log.md` | 本エントリ |
+
+### 明示的にやっていないこと
+- ゲームルール・Worker プロトコルの変更
+- ヘッドレスブラウザによる自動スクリーンショット計測（Playwright 未導入環境のため、ブラウザ実機での最終目視確認を想定）
+- 既存の `src/stores/localGame.ts` / `worker/*` の未修正型エラー（4件）
+
+### 確認結果
+- `npm test` — 34 files / 307 tests 全件パス
+- `npm run lint` — 0 errors（変更ファイル 0 warnings、既存 3 warnings のみ）
+- `npm run build` — 成功（PWA 生成含む）
+- `npm run typecheck` — 変更ファイルの新規エラー 0 件（既存 4 件のみ）
+
+### 次に考えられる作業
+1. ブラウザで `/`（通常および `/?code=AB7KQ2` の招待URL状態）と `/lobby`（オンライン / モック）の PC・スマホ表示を確認
+2. 必要ならスマホ実機での Web Share 動作や余白・文字サイズの微調整
