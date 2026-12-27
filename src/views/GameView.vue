@@ -5,8 +5,10 @@
  * PC/SP markup → GameDesktopLayout / GameMobileLayout;
  * coyote grid → CoyoteRevealPanel. FX mount points unchanged.
  */
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useGameSession } from '@/composables/useGameSession'
 import { useIsMdUp } from '@/composables/useBreakpoint'
+import { onCameraImpact, type CameraImpactEvent, type ScreenFlashTone } from '@/utils/fxBus'
 import GameDesktopLayout from '@/components/game/GameDesktopLayout.vue'
 import GameMobileLayout from '@/components/game/GameMobileLayout.vue'
 import CoyoteCutIn from '@/components/game/CoyoteCutIn.vue'
@@ -16,6 +18,7 @@ import BidDeclareCutIn from '@/components/game/BidDeclareCutIn.vue'
 import FloatingReactionsHost from '@/components/game/FloatingReactionsHost.vue'
 import StampPickerSheet from '@/components/game/StampPickerSheet.vue'
 import DeckInfoModal from '@/components/game/DeckInfoModal.vue'
+import FxParticleCanvas from '@/components/common/FxParticleCanvas.vue'
 import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import AppToast from '@/components/common/AppToast.vue'
 import HelpModal from '@/components/common/HelpModal.vue'
@@ -28,6 +31,71 @@ const { onlineGame, allowUiMock } = s
  * md+ (768): ellipse table (tablet + desktop). Phone (&lt;768): carousel.
  */
 const isMdUp = useIsMdUp()
+
+/** Phase V2: camera zoom punch / smash, brief hitstop, and radial screen flash */
+const camClass = ref<'cam-punch' | 'cam-smash' | null>(null)
+const hitstopActive = ref(false)
+const screenFlash = ref<{ key: number; tone: ScreenFlashTone } | null>(null)
+let camTimer: ReturnType<typeof setTimeout> | null = null
+let hitstopTimer: ReturnType<typeof setTimeout> | null = null
+let flashTimer: ReturnType<typeof setTimeout> | null = null
+let flashSeq = 0
+let unsubImpact: (() => void) | null = null
+
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
+
+function handleCameraImpact(ev: CameraImpactEvent) {
+  if (prefersReducedMotion()) return
+
+  // Re-trigger animation cleanly
+  camClass.value = null
+  if (camTimer) clearTimeout(camTimer)
+  requestAnimationFrame(() => {
+    camClass.value = ev.intensity === 'smash' ? 'cam-smash' : 'cam-punch'
+    camTimer = setTimeout(
+      () => {
+        camClass.value = null
+        camTimer = null
+      },
+      ev.intensity === 'smash' ? 560 : 350,
+    )
+  })
+
+  if (ev.hitstopMs && ev.hitstopMs > 0) {
+    hitstopActive.value = true
+    if (hitstopTimer) clearTimeout(hitstopTimer)
+    hitstopTimer = setTimeout(() => {
+      hitstopActive.value = false
+      hitstopTimer = null
+    }, Math.min(110, ev.hitstopMs))
+  }
+
+  if (ev.flash) {
+    if (flashTimer) clearTimeout(flashTimer)
+    screenFlash.value = { key: ++flashSeq, tone: ev.flash }
+    flashTimer = setTimeout(() => {
+      screenFlash.value = null
+      flashTimer = null
+    }, 460)
+  }
+}
+
+onMounted(() => {
+  unsubImpact = onCameraImpact(handleCameraImpact)
+})
+
+onUnmounted(() => {
+  unsubImpact?.()
+  if (camTimer) clearTimeout(camTimer)
+  if (hitstopTimer) clearTimeout(hitstopTimer)
+  if (flashTimer) clearTimeout(flashTimer)
+})
 </script>
 
 <template>
@@ -64,7 +132,11 @@ const isMdUp = useIsMdUp()
       <MockBadge />
     </div>
 
-    <template v-else-if="s.room">
+    <div
+      v-else-if="s.room"
+      class="game-camera-stage flex h-full min-h-0 flex-1 flex-col"
+      :class="[camClass, hitstopActive ? 'hitstop-invert' : '']"
+    >
       <GameDesktopLayout
         v-if="isMdUp"
         v-model:draft-bid="s.draftBid"
@@ -104,6 +176,7 @@ const isMdUp = useIsMdUp()
         :chat-connection-open="onlineGame.connection === 'open'"
         :avatar-for-player="s.chatAvatarForPlayer"
         :table-drama="s.tableDrama"
+        :extra-fx="s.extraFx"
         @help="s.openHelp"
         @deck="s.openDeckInfo"
         @leave="s.requestLeaveGame"
@@ -179,7 +252,7 @@ const isMdUp = useIsMdUp()
         @close-drawer="s.closeMobileDrawer"
         @open-stamp-sheet="s.openStampSheet"
       />
-    </template>
+    </div>
 
     <div
       v-else
@@ -187,6 +260,18 @@ const isMdUp = useIsMdUp()
     >
       セッションを準備中…
     </div>
+
+    <!-- Phase V2: Lightweight physical particle + ambient ember Canvas host -->
+    <FxParticleCanvas :heat="s.tableDrama?.heat ?? 'none'" />
+
+    <!-- Phase V2: Radial screen flash on heavy declare / skill / WILD CALL -->
+    <div
+      v-if="screenFlash"
+      :key="`flash-${screenFlash.key}`"
+      class="fx-screen-flash"
+      :class="`fx-screen-flash--${screenFlash.tone}`"
+      aria-hidden="true"
+    />
 
     <!-- Your-turn edge glow (wave-2 dopamine) -->
     <div
@@ -210,6 +295,8 @@ const isMdUp = useIsMdUp()
       :challenger-avatar="s.cutInPayload.challengerAvatar"
       :challenger-avatar-src="s.cutInPayload.challengerAvatarSrc"
       :bidder-name="s.cutInPayload.bidderName"
+      :bidder-avatar="s.cutInPayload.bidderAvatar"
+      :bidder-avatar-src="s.cutInPayload.bidderAvatarSrc"
       :bid-value="s.cutInPayload.bidValue"
       @done="s.onCutInDone"
     />

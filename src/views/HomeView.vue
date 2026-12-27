@@ -4,10 +4,13 @@ import { useRouter } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
 import AppToast from '@/components/common/AppToast.vue'
 import AvatarPicker from '@/components/common/AvatarPicker.vue'
+import FxParticleCanvas from '@/components/common/FxParticleCanvas.vue'
 import HelpModal from '@/components/common/HelpModal.vue'
 import MockBadge from '@/components/common/MockBadge.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
+import { playSfx } from '@/audio'
 import { allowLocalPlay, allowUiMock, isDevBuild } from '@/config/runtime'
+import { emitParticleBurst } from '@/utils/fxBus'
 import {
   AVATAR_ASSETS,
   type AvatarAssetId,
@@ -58,12 +61,28 @@ const onlineBusy = ref(false)
 const ctaFlash = ref<'create' | 'join' | 'demo' | 'resume' | null>(null)
 let ctaFlashTimer: ReturnType<typeof setTimeout> | null = null
 
-function flashCta(kind: 'create' | 'join' | 'demo' | 'resume') {
+function flashCta(
+  kind: 'create' | 'join' | 'demo' | 'resume',
+  ev?: MouseEvent,
+) {
   ctaFlash.value = kind
   if (ctaFlashTimer) clearTimeout(ctaFlashTimer)
   ctaFlashTimer = setTimeout(() => {
     if (ctaFlash.value === kind) ctaFlash.value = null
   }, 350)
+  playSfx('ui_tick', { pitch: kind === 'create' ? 1.12 : 1.04 })
+  const target = ev?.currentTarget
+  if (target instanceof HTMLElement) {
+    const r = target.getBoundingClientRect()
+    emitParticleBurst({
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+      count: 14,
+      palette: kind === 'join' || kind === 'resume' ? 'cyan' : 'gold',
+      speed: 5.2,
+      gravity: 0.2,
+    })
+  }
 }
 /** Room code with a saved resumeToken (reload recovery). */
 const resumableCode = ref<string | null>(null)
@@ -133,9 +152,9 @@ watch(playerAvatarIndex, () => {
   persistAvatarChoice()
 })
 
-async function createRoom() {
+async function createRoom(ev?: MouseEvent) {
   if (onlineBusy.value) return
-  flashCta('create')
+  flashCta('create', ev)
   onlineBusy.value = true
   try {
     // Leave any previous online session
@@ -151,14 +170,14 @@ async function createRoom() {
   }
 }
 
-async function joinRoom() {
+async function joinRoom(ev?: MouseEvent) {
   if (onlineBusy.value) return
   const code = roomCode.value.trim()
   if (code.length < 4) {
     showToast('ルームコードを入力してください')
     return
   }
-  flashCta('join')
+  flashCta('join', ev)
   onlineBusy.value = true
   try {
     if (onlineGame.isOnlineSession) onlineGame.leave()
@@ -176,9 +195,9 @@ async function joinRoom() {
   }
 }
 
-async function startLocalDemo() {
+async function startLocalDemo(ev?: MouseEvent) {
   if (!allowLocalPlay || demoStarting.value) return
-  flashCta('demo')
+  flashCta('demo', ev)
   demoStarting.value = true
   try {
     // Ensure online session does not interfere
@@ -206,10 +225,10 @@ function refreshResumable() {
   resumableCode.value = loadLastRoomCode()
 }
 
-async function resumeLastRoom() {
+async function resumeLastRoom(ev?: MouseEvent) {
   const code = resumableCode.value
   if (!code || resumeBusy.value) return
-  flashCta('resume')
+  flashCta('resume', ev)
   resumeBusy.value = true
   try {
     if (onlineGame.isOnlineSession && onlineGame.roomCode !== code) {
@@ -276,6 +295,8 @@ watch(
 
 <template>
   <div class="page-scroll desert-bg safe-x">
+    <FxParticleCanvas :ambient="true" heat="none" />
+
     <!--
       Shell widths:
       - SP: max-w-lg (readable phone column)
@@ -283,21 +304,28 @@ watch(
       - lg+: full desktop home (~1080px)
     -->
     <div
-      class="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col px-4 py-5 safe-bottom sm:max-w-2xl sm:py-6 md:max-w-3xl md:px-5 lg:max-w-[1080px] lg:px-6 lg:py-8"
+      class="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col px-4 py-4 safe-bottom sm:max-w-2xl sm:py-6 md:max-w-3xl md:px-5 lg:max-w-[1080px] lg:px-6 lg:py-7"
     >
-      <!-- Hero: compact on SP so CTAs stay near first paint -->
+      <!-- Hero: forged brass orb + compact rhythm so CTAs stay near first paint -->
       <header
-        class="mb-5 flex flex-col items-center text-center sm:mb-6 lg:mb-8"
+        class="mb-4 flex flex-col items-center text-center sm:mb-6 lg:mb-7"
       >
-        <AppLogo size="lg" />
+        <span class="rf-hero-eyebrow mb-2.5 sm:mb-3">
+          <span
+            class="h-1.5 w-1.5 rounded-full bg-gold-300 shadow-[0_0_8px_rgba(255,209,92,0.85)]"
+            aria-hidden="true"
+          />
+          リアルタイム心理戦 · 2〜10人
+        </span>
+        <AppLogo size="lg" hero />
         <p
-          class="mt-2.5 max-w-md text-sm leading-relaxed text-sand-dim sm:mt-3 sm:text-base lg:max-w-lg"
+          class="mt-2 max-w-md text-sm leading-relaxed text-sand-dim sm:mt-2.5 sm:text-base lg:max-w-lg"
         >
-          見えている札だけで合計を読み合う、リアルタイムの推理ゲーム
+          見えている札だけで合計を読み合う、推理・ブラフのカードゲーム
         </p>
         <button
           type="button"
-          class="btn-ghost btn-sm mt-3 lg:mt-4"
+          class="btn-ghost btn-sm mt-2.5 lg:mt-3.5"
           @click="helpOpen = true"
         >
           <span class="font-bold text-gold-200" aria-hidden="true">?</span>
@@ -308,7 +336,7 @@ watch(
       <!-- Resume previous online seat (P1-4) -->
       <section
         v-if="resumableCode"
-        class="panel mb-4 border border-teal-soft/25 p-4 ring-1 ring-teal-soft/20 sm:p-5"
+        class="rf-surface rf-surface--emerald mb-4 p-4 sm:p-5"
       >
         <div class="mb-2 flex items-center gap-2">
           <StatusChip variant="teal" class="text-[10px]" label="再接続" />
@@ -318,9 +346,9 @@ watch(
         </div>
         <p class="mb-3 text-xs text-sand-dim lg:text-sm">
           ルーム
-          <span class="font-mono tracking-wider text-gold-100">{{
-            resumableCode
-          }}</span>
+          <span
+            class="rf-code-plate mx-1 font-num text-sm font-bold tracking-[0.22em] text-gold-100"
+          >{{ resumableCode }}</span>
           に、この端末からまた入れます（ページを閉じたあとも大丈夫）
         </p>
         <div class="flex flex-col gap-2 sm:flex-row">
@@ -329,7 +357,7 @@ watch(
             class="btn-teal flex-1"
             :class="ctaFlash === 'resume' ? 'btn-fx-press' : ''"
             :disabled="resumeBusy"
-            @click="resumeLastRoom"
+            @click="resumeLastRoom($event)"
           >
             {{ resumeBusy ? '戻っています…' : 'ルームに戻る' }}
           </button>
@@ -352,13 +380,20 @@ watch(
       <div
         class="flex flex-col gap-4 md:grid md:grid-cols-12 md:items-stretch md:gap-5 lg:gap-6"
       >
-        <!-- Profile (compact) -->
+        <!-- Profile (unified Royal Fever velvet-brass card) -->
         <section
-          class="panel flex flex-col p-4 sm:p-5 md:col-span-5 lg:p-6"
+          class="rf-surface flex flex-col p-4 sm:p-5 md:col-span-5 lg:p-6"
         >
-          <h2 class="mb-1 text-sm font-semibold text-gold-200 lg:text-base">
-            プロフィール
-          </h2>
+          <div class="mb-1 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-gold-200 lg:text-base">
+              プロフィール
+            </h2>
+            <span
+              class="rounded-full border border-gold-400/20 bg-night-950/60 px-2 py-0.5 font-num text-[10px] font-bold tracking-widest text-gold-300/80"
+            >
+              PLAYER
+            </span>
+          </div>
           <p class="mb-3 text-xs text-sand-dim lg:mb-4 lg:text-sm">
             席とチャットに表示されます。空欄のときは「プレイヤー」になります
           </p>
@@ -387,15 +422,13 @@ watch(
           class="flex flex-col gap-3 sm:gap-4 md:col-span-7 md:justify-center"
         >
           <!-- Create -->
-          <section
-            class="panel border-gold-400/30 p-4 shadow-gold sm:p-5 lg:p-6"
-          >
+          <section class="rf-surface rf-surface--hero p-4 sm:p-5 lg:p-6">
             <div class="mb-1 flex flex-wrap items-center gap-2">
-              <h2 class="text-sm font-semibold text-gold-200 lg:text-base">
+              <h2 class="text-sm font-semibold text-gold-100 lg:text-base">
                 ルームを作る
               </h2>
               <StatusChip
-                variant="muted"
+                variant="gold"
                 class="text-[10px]"
                 label="最大10人"
               />
@@ -408,7 +441,7 @@ watch(
               class="btn-gold w-full lg:py-3.5 lg:text-base"
               :class="ctaFlash === 'create' ? 'btn-fx-press' : ''"
               :disabled="onlineBusy"
-              @click="createRoom"
+              @click="createRoom($event)"
             >
               {{ onlineBusy ? '接続中…' : 'ルームを作る' }}
             </button>
@@ -432,16 +465,21 @@ watch(
 
           <!-- Soft divider (SP only; PC stacks with gap) -->
           <div class="flex items-center gap-3 px-1 md:hidden">
-            <div class="h-px flex-1 bg-gold-400/15" />
+            <div class="h-px flex-1 bg-gold-400/20" />
             <span class="text-xs text-sand-dim">または</span>
-            <div class="h-px flex-1 bg-gold-400/15" />
+            <div class="h-px flex-1 bg-gold-400/20" />
           </div>
 
           <!-- Join -->
-          <section class="panel p-4 sm:p-5 lg:p-6">
-            <h2 class="mb-1 text-sm font-semibold text-gold-200 lg:text-base">
-              ルームに入る
-            </h2>
+          <section class="rf-surface p-4 sm:p-5 lg:p-6">
+            <div class="mb-1 flex items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-gold-200 lg:text-base">
+                ルームに入る
+              </h2>
+              <span class="text-[10px] font-medium tracking-wider text-teal-soft/85">
+                6文字コード
+              </span>
+            </div>
             <p class="mb-3 text-xs text-sand-dim lg:mb-4 lg:text-sm">
               ホストからもらった6文字のコードを入力してください
             </p>
@@ -460,10 +498,10 @@ watch(
                 placeholder="例: AB7KQ2"
                 maxlength="6"
                 pattern="[A-Za-z0-9]*"
-                class="field field-mono"
+                class="field field-mono rf-code-input"
                 @input="onCodeInput"
                 @compositionend="onCodeCompositionEnd"
-                @keydown.enter.prevent="joinRoom"
+                @keydown.enter.prevent="joinRoom()"
               />
             </label>
             <button
@@ -471,7 +509,7 @@ watch(
               class="btn-teal w-full lg:py-3.5 lg:text-base"
               :class="ctaFlash === 'join' ? 'btn-fx-press' : ''"
               :disabled="onlineBusy"
-              @click="joinRoom"
+              @click="joinRoom($event)"
             >
               {{ onlineBusy ? '接続中…' : 'ルームに入る' }}
             </button>
@@ -489,7 +527,7 @@ watch(
         Game settings — lower priority, collapsible, lighter chrome than CTA panels
       -->
       <details
-        class="group mt-5 rounded-xl border border-gold-400/10 bg-night-900/35 open:bg-night-900/50 lg:mt-6"
+        class="group mt-4 rounded-2xl border border-gold-400/15 bg-night-900/55 shadow-[inset_0_1px_0_rgba(255,246,207,0.08)] open:border-gold-400/25 open:bg-night-900/75 lg:mt-6"
       >
         <summary
           class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm text-sand-dim transition marker:content-none hover:text-sand [&::-webkit-details-marker]:hidden lg:px-5 lg:py-3.5 lg:text-base"
@@ -590,7 +628,7 @@ watch(
       <!-- Local bot demo — DEV builds only (not in production) -->
       <section
         v-if="showLocalDemo"
-        class="panel mt-4 p-5 ring-1 ring-gold-400/25 sm:p-6"
+        class="rf-surface mt-4 p-5 sm:p-6"
       >
         <div class="mb-1 flex items-center justify-center gap-2">
           <StatusChip
@@ -678,7 +716,7 @@ watch(
           class="btn-gold w-full"
           :class="ctaFlash === 'demo' ? 'btn-fx-press' : ''"
           :disabled="demoStarting"
-          @click="startLocalDemo"
+          @click="startLocalDemo($event)"
         >
           {{ demoStarting ? '開始中…' : 'ローカルデモを開始' }}
         </button>

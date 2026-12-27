@@ -33,6 +33,12 @@ const props = withDefaults(
     faceOpen?: boolean
     /** Mid-open pulse (parent sets briefly while flipping). */
     opening?: boolean
+    /** Phase V3: currently popping/tallying in the live combo */
+    scoring?: boolean
+    /** Phase V3: zeroed/shattered by MAX→0 */
+    shattered?: boolean
+    /** Phase V3: heartbeat anticipation pulse before self forehead flip */
+    heartbeat?: boolean
   }>(),
   {
     value: null,
@@ -42,6 +48,9 @@ const props = withDefaults(
     openedFromRedraw: false,
     faceOpen: true,
     opening: false,
+    scoring: false,
+    shattered: false,
+    heartbeat: false,
   },
 )
 
@@ -65,6 +74,10 @@ const sizeClass: Record<'md' | 'lg', string> = {
   md: 'h-[3.85rem] w-[2.95rem]',
   lg: 'h-[4.35rem] w-[3.25rem] sm:h-[5rem] sm:w-[3.65rem]',
 }
+
+const isNegative = computed(
+  () => displayKind.value === 'number' && displayValue.value != null && displayValue.value < 0,
+)
 
 const isSpecial = computed(
   () =>
@@ -94,7 +107,9 @@ const justOpened = computed(
  * so never attach them during a ? open sequence.
  */
 const entranceClass = computed(() => {
-  if (!props.revealed) return 'reveal-card--hidden'
+  if (!props.revealed) {
+    return props.heartbeat ? 'reveal-card--heartbeat' : 'reveal-card--hidden'
+  }
   if (props.openedFromRedraw || props.opening) return ''
   if (isSpecial.value) return 'reveal-card--sparkle-ring'
   return 'reveal-card--in'
@@ -112,7 +127,8 @@ const entranceClass = computed(() => {
       displayKind === 'redraw' ? 'reveal-card--redraw' : '',
       displayKind === 'zero_mix' ? 'reveal-card--zeromix' : '',
       displayKind === 'number' ? 'reveal-card--number' : '',
-      displayKind === 'half' ? 'reveal-card--double' : '',
+      isNegative ? 'reveal-card--negative' : '',
+      displayKind === 'half' ? 'reveal-card--half' : '',
       revealed && resolvedEmphasis === 'self' ? 'reveal-card--self' : '',
       revealed && resolvedEmphasis === 'extreme' ? 'reveal-card--extreme' : '',
       revealed &&
@@ -126,6 +142,8 @@ const entranceClass = computed(() => {
         : '',
       opening ? 'reveal-card--opening' : '',
       justOpened && !opening ? 'reveal-card--from-redraw' : '',
+      scoring ? 'reveal-card--scoring' : '',
+      shattered ? 'reveal-card--shattered' : '',
     ]"
     :title="displayLabel"
     role="img"
@@ -137,7 +155,9 @@ const entranceClass = computed(() => {
           : label
     "
   >
+    <span class="reveal-card__frame" aria-hidden="true" />
     <span class="reveal-card__sheen" aria-hidden="true" />
+    <span class="reveal-card__holo" aria-hidden="true" />
     <span class="reveal-card__pip reveal-card__pip--tl" aria-hidden="true" />
     <span class="reveal-card__pip reveal-card__pip--br" aria-hidden="true" />
     <!-- Skip particle FX on ? open path — remount mid-zoom causes hitch -->
@@ -151,8 +171,14 @@ const entranceClass = computed(() => {
       density="sm"
       :palette="displayKind === 'double' ? 'mixed' : 'gold'"
     />
+    <!-- Phase V3: Sealed card-back during self forehead heartbeat beat -->
+    <template v-if="!revealed && heartbeat">
+      <span class="reveal-card__hero font-num text-gold-100">?</span>
+      <span class="reveal-card__badge text-teal-soft">OPEN</span>
+    </template>
+
     <!-- DOUBLE ×2 -->
-    <template v-if="displayKind === 'double'">
+    <template v-else-if="displayKind === 'double'">
       <svg class="reveal-card__glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
         <circle cx="20" cy="20" r="15.5" stroke="currentColor" stroke-width="1.75" opacity="0.55" />
         <circle cx="20" cy="20" r="11" stroke="currentColor" stroke-width="1" opacity="0.3" />
@@ -258,6 +284,25 @@ const entranceClass = computed(() => {
         class="reveal-card__badge reveal-card__badge--from-q"
         >？→</span
       >
+    </template>
+
+    <!-- Phase V3: Shattered crack SVG overlay when zeroed by MAX→0 -->
+    <template v-if="shattered">
+      <svg
+        class="reveal-card__crack-svg"
+        viewBox="0 0 60 80"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M 8 6 L 26 28 L 19 42 L 38 56 L 52 76 M 26 28 L 46 20 M 19 42 L 6 54 M 38 56 L 24 72"
+          stroke="#ff476e"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span class="reveal-card__zero-stamp font-num" aria-hidden="true">0</span>
     </template>
   </div>
 </template>

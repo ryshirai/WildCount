@@ -1,0 +1,2733 @@
+<!doctype html>
+<html lang="ja" data-theme="casino" data-heat="1" data-view="game" data-device="desktop">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wild Count — 商用デザイン＆ドーパミン演出モック V2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+JP:wght@500;700;900&family=Outfit:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* =====================================================================
+         1. TOKENS — 3 DOPAMINE-TUNED COMMERCIAL DIRECTIONS
+         ===================================================================== */
+      :root {
+        --font-sans: 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+        --font-display: 'Cinzel', 'Outfit', 'Noto Sans JP', serif;
+        --font-num: 'Outfit', 'Cinzel', sans-serif;
+
+        /* A: Royal Fever (カジノ×ゴールドラッシュ) */
+        --bg-deep: #040812;
+        --bg-sky: #0c1b36;
+        --bg-glow: rgba(246, 198, 76, 0.24);
+        --accent-main: #ffd15c;
+        --accent-bright: #fff6cf;
+        --accent-deep: #a66c10;
+        --accent-sub: #2ee6d6;
+        --accent-sub-deep: #0b5759;
+        --accent-danger: #ff385c;
+        --accent-danger-deep: #7a0822;
+        --text-main: #fff8ea;
+        --text-dim: #b2a896;
+
+        --table-rim: linear-gradient(135deg, #755013 0%, #ffe082 26%, #946312 52%, #fff0b3 78%, #63400c 100%);
+        --table-wood: radial-gradient(ellipse at 50% 35%, #2b1d12 0%, #140d08 80%);
+        --table-felt:
+          radial-gradient(ellipse 62% 54% at 50% 42%, rgba(46, 204, 180, 0.34) 0%, transparent 66%),
+          radial-gradient(ellipse at 50% 50%, #114745 0%, #092e33 50%, #051820 84%, #030e15 100%);
+        --table-radius: 50%;
+
+        --card-bg: linear-gradient(160deg, #ffffff 0%, #faf0d4 52%, #e6cb8e 100%);
+        --card-border: #e0ad42;
+        --card-edge: #8a5e14;
+        --card-text: #111827;
+        --card-back: linear-gradient(155deg, #1b2c4d 0%, #0d172e 55%, #060b18 100%);
+        --card-radius: 11px;
+
+        --panel-bg: linear-gradient(180deg, rgba(14, 24, 44, 0.94), rgba(6, 11, 22, 0.98));
+        --panel-border: rgba(255, 209, 92, 0.32);
+        --btn-clip: none;
+        --btn-radius: 12px;
+
+        --heat-color: #ffd15c;
+        --heat-glow: rgba(255, 209, 92, 0.25);
+        --heat-spin: 18s;
+      }
+
+      /* B: Blazing Coyote (焚き火＆砂嵐・熱血アーケードボドゲ) */
+      [data-theme='blazing'] {
+        --font-display: 'Cinzel', 'Noto Sans JP', serif;
+        --bg-deep: #110704;
+        --bg-sky: #2e1308;
+        --bg-glow: rgba(255, 126, 48, 0.3);
+        --accent-main: #ffae3d;
+        --accent-bright: #fff0c2;
+        --accent-deep: #a64608;
+        --accent-sub: #38d9c0;
+        --accent-sub-deep: #0e524a;
+        --accent-danger: #ff3b30;
+        --accent-danger-deep: #7a0d08;
+        --text-main: #fff3e3;
+        --text-dim: #c7a98b;
+
+        --table-rim: linear-gradient(135deg, #6e3310 0%, #d47b35 28%, #542309 55%, #f09f4d 80%, #451c07 100%);
+        --table-wood: radial-gradient(ellipse at 50% 35%, #4d2611 0%, #241007 80%);
+        --table-felt:
+          radial-gradient(ellipse 64% 55% at 50% 42%, rgba(255, 146, 56, 0.3) 0%, transparent 66%),
+          radial-gradient(ellipse at 50% 50%, #472512 0%, #2c150a 52%, #190b05 86%, #0f0603 100%);
+        --table-radius: 44%;
+
+        --card-bg: linear-gradient(160deg, #fff8e6 0%, #f5dfb0 56%, #d9ae68 100%);
+        --card-border: #c97724;
+        --card-edge: #6e390c;
+        --card-text: #261205;
+        --card-back: linear-gradient(155deg, #422010 0%, #241007 55%, #140804 100%);
+        --card-radius: 10px;
+
+        --panel-bg: linear-gradient(180deg, rgba(44, 21, 11, 0.95), rgba(22, 10, 5, 0.98));
+        --panel-border: rgba(255, 174, 61, 0.36);
+        --btn-clip: none;
+        --btn-radius: 10px;
+      }
+
+      /* C: Neon Overdrive (Balatro × Persona 最強中毒性モード) */
+      [data-theme='neon'] {
+        --font-display: 'Outfit', 'Noto Sans JP', sans-serif;
+        --font-num: 'Outfit', sans-serif;
+        --bg-deep: #050412;
+        --bg-sky: #161242;
+        --bg-glow: rgba(45, 226, 230, 0.32);
+        --accent-main: #ffdd33;
+        --accent-bright: #ffffff;
+        --accent-deep: #cc8800;
+        --accent-sub: #00f5ff;
+        --accent-sub-deep: #005b7a;
+        --accent-danger: #ff1e6e;
+        --accent-danger-deep: #7a0033;
+        --text-main: #f7faff;
+        --text-dim: #9aa7d6;
+
+        --table-rim: linear-gradient(135deg, #00f5ff 0%, #8c52ff 38%, #ff1e6e 70%, #ffdd33 100%);
+        --table-wood: radial-gradient(ellipse at 50% 40%, #171642 0%, #090921 82%);
+        --table-felt:
+          radial-gradient(ellipse 62% 52% at 50% 42%, rgba(0, 245, 255, 0.25) 0%, transparent 62%),
+          radial-gradient(ellipse at 50% 50%, #151745 0%, #0c0d2e 54%, #06071c 86%, #030310 100%);
+        --table-radius: 24%;
+
+        --card-bg: linear-gradient(160deg, #ffffff 0%, #ecf5ff 55%, #cfe3ff 100%);
+        --card-border: #00f5ff;
+        --card-edge: #007a99;
+        --card-text: #070a21;
+        --card-back: linear-gradient(145deg, #211254 0%, #0e0e33 55%, #060618 100%);
+        --card-radius: 7px;
+
+        --panel-bg: linear-gradient(165deg, rgba(16, 18, 52, 0.95), rgba(7, 8, 26, 0.98));
+        --panel-border: rgba(0, 245, 255, 0.45);
+        --btn-clip: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+        --btn-radius: 4px;
+      }
+
+      /* HEAT LEVEL STATES */
+      [data-heat='0'] {
+        --heat-color: rgba(255, 209, 92, 0.55);
+        --heat-glow: rgba(255, 209, 92, 0.14);
+        --heat-spin: 26s;
+      }
+      [data-heat='1'] {
+        --heat-color: #ffd15c;
+        --heat-glow: rgba(255, 209, 92, 0.32);
+        --heat-spin: 12s;
+      }
+      [data-heat='2'] {
+        --heat-color: #ff7b29;
+        --heat-glow: rgba(255, 123, 41, 0.5);
+        --heat-spin: 5.5s;
+      }
+      [data-heat='3'] {
+        --heat-color: #ff265c;
+        --heat-glow: rgba(255, 38, 92, 0.72);
+        --heat-spin: 2.2s;
+      }
+
+      /* =====================================================================
+         2. SHELL & TOP LAB BAR
+         ===================================================================== */
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0;
+        width: 100%; height: 100%;
+        overflow: hidden;
+        background: #02040a;
+        color: var(--text-main);
+        font-family: var(--font-sans);
+        user-select: none;
+      }
+      .shell {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100dvh;
+      }
+
+      .studio-bar {
+        z-index: 95;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 12px;
+        padding: 7px 14px;
+        background: rgba(6, 9, 18, 0.97);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .studio-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .studio-lbl {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #8c9ab8;
+        text-transform: uppercase;
+      }
+      .pill {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: #dde6f7;
+        padding: 5px 10px;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+      .pill:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
+      .pill:active { transform: translateY(1px) scale(0.97); }
+      .pill.active {
+        border-color: var(--accent-main);
+        background: linear-gradient(180deg, rgba(255, 209, 92, 0.3), rgba(166, 108, 16, 0.28));
+        color: #fffbe6;
+        box-shadow: 0 0 14px rgba(255, 209, 92, 0.32);
+      }
+      .pill.fx-hot {
+        border-color: #ff9a3c;
+        background: linear-gradient(180deg, rgba(255, 132, 42, 0.35), rgba(140, 38, 10, 0.4));
+        color: #fff2dc;
+      }
+      .pill.fx-coyote {
+        border-color: #ff476e;
+        background: linear-gradient(180deg, rgba(255, 42, 86, 0.45), rgba(122, 8, 34, 0.55));
+        color: #ffe3e9;
+        box-shadow: 0 0 16px rgba(255, 42, 86, 0.35);
+      }
+      .pill.fx-sub {
+        border-color: rgba(46, 230, 214, 0.45);
+        background: rgba(16, 78, 86, 0.45);
+        color: #c8fff9;
+      }
+
+      .hint-strip {
+        padding: 5px 14px;
+        font-size: 11px;
+        background: linear-gradient(90deg, rgba(255, 209, 92, 0.12), rgba(46, 230, 214, 0.08), rgba(255, 56, 92, 0.12));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        color: #e4ebf7;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .hint-strip strong { color: var(--accent-bright); }
+
+      /* =====================================================================
+         3. VIEWPORT STAGE + CAMERA PUNCH / HITSTOP / SHAKE
+         ===================================================================== */
+      .viewport-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: #02040a;
+      }
+      [data-device='mobile'] .viewport-wrap {
+        padding: 12px;
+        background: radial-gradient(circle at 50% 45%, #121b33 0%, #02040a 75%);
+      }
+
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(ellipse 52% 34% at 78% 8%, var(--bg-glow) 0%, transparent 70%),
+          radial-gradient(ellipse 95% 58% at 50% -10%, var(--bg-sky) 0%, transparent 65%),
+          linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-deep) 100%);
+        transition: width 0.28s ease, height 0.28s ease, border-radius 0.28s ease;
+        transform-origin: center center;
+      }
+      [data-device='mobile'] .stage {
+        width: 392px;
+        height: min(812px, calc(100% - 6px));
+        border-radius: 36px;
+        border: 7px solid #172033;
+        box-shadow: 0 0 0 1px rgba(255,255,255,0.16), 0 30px 90px rgba(0,0,0,0.88);
+      }
+
+      /* Camera impact animations */
+      .stage.cam-punch {
+        animation: cam-punch 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      .stage.cam-smash {
+        animation: cam-smash 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      .stage.hitstop-invert {
+        filter: invert(1) contrast(1.4) brightness(1.25);
+      }
+
+      @keyframes cam-punch {
+        0% { transform: scale(1) translate3d(0,0,0); }
+        18% { transform: scale(1.032) translate3d(-4px, 3px, 0); }
+        42% { transform: scale(0.992) translate3d(4px, -2px, 0); }
+        68% { transform: scale(1.008) translate3d(-2px, 1px, 0); }
+        100% { transform: scale(1) translate3d(0,0,0); }
+      }
+      @keyframes cam-smash {
+        0% { transform: scale(1) translate3d(0,0,0) rotate(0); }
+        10% { transform: scale(1.055) translate3d(-11px, -6px, 0) rotate(-0.8deg); }
+        24% { transform: scale(1.03) translate3d(11px, 6px, 0) rotate(0.75deg); }
+        38% { transform: scale(1.015) translate3d(-8px, 5px, 0) rotate(-0.5deg); }
+        54% { transform: scale(0.995) translate3d(7px, -4px, 0) rotate(0.35deg); }
+        72% { transform: scale(1.005) translate3d(-4px, 2px, 0); }
+        100% { transform: scale(1) translate3d(0,0,0) rotate(0); }
+      }
+
+      /* Ambient + Burst Physics Canvas (above table, below overlays) */
+      #bg-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+      }
+      #burst-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 68;
+      }
+
+      /* Screen Flash Layer */
+      .screen-flash {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 75;
+        opacity: 0;
+      }
+      .screen-flash.gold {
+        background: radial-gradient(circle, rgba(255,250,210,0.92) 0%, rgba(255,190,60,0.45) 55%, transparent 85%);
+        animation: flash-fade 0.36s ease-out forwards;
+      }
+      .screen-flash.crimson {
+        background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,38,92,0.7) 48%, rgba(80,0,20,0.5) 100%);
+        animation: flash-fade 0.48s ease-out forwards;
+      }
+      .screen-flash.cyan {
+        background: radial-gradient(circle, rgba(220,255,255,0.9) 0%, rgba(0,245,255,0.48) 55%, transparent 88%);
+        animation: flash-fade 0.4s ease-out forwards;
+      }
+      @keyframes flash-fade {
+        0% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      /* Heat edge fire vignette */
+      .heat-edge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+      }
+      [data-heat='2'] .heat-edge {
+        opacity: 0.65;
+        box-shadow: inset 0 0 110px rgba(255, 115, 35, 0.55);
+        animation: heat-pulse 1.5s ease-in-out infinite;
+      }
+      [data-heat='3'] .heat-edge {
+        opacity: 1;
+        box-shadow: inset 0 0 150px rgba(255, 28, 78, 0.78), inset 0 0 36px rgba(255, 200, 60, 0.35);
+        animation: heat-pulse 0.72s ease-in-out infinite;
+      }
+      @keyframes heat-pulse {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+
+      /* =====================================================================
+         4. HEADER
+         ===================================================================== */
+      .game-header {
+        position: relative;
+        z-index: 25;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 18px;
+        background: linear-gradient(180deg, rgba(4, 8, 16, 0.94), rgba(4, 8, 16, 0.52));
+        border-bottom: 1px solid var(--panel-border);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand img {
+        width: 34px; height: 34px;
+        border-radius: 50%;
+        border: 2px solid var(--accent-main);
+        box-shadow: 0 0 16px var(--heat-glow);
+        object-fit: cover;
+      }
+      .brand-name {
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        background: linear-gradient(180deg, #fff 0%, var(--accent-bright) 48%, var(--accent-main) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .hdr-chips {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .chip {
+        padding: 4px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--panel-border);
+        background: rgba(0, 0, 0, 0.48);
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .chip b { color: var(--accent-bright); font-family: var(--font-num); }
+      [data-device='mobile'] .hide-m { display: none !important; }
+
+      /* =====================================================================
+         5. SCREENS
+         ===================================================================== */
+      .screen {
+        position: relative;
+        z-index: 10;
+        flex: 1;
+        min-height: 0;
+        display: none;
+      }
+      [data-view='game'] #screen-game { display: flex; }
+      [data-view='home'] #screen-home { display: flex; }
+      [data-view='result'] #screen-result { display: flex; }
+
+      /* =====================================================================
+         6. GAME TABLE & BALATRO-LEVEL LIVING CENTER CORE
+         ===================================================================== */
+      .game-layout {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+      }
+      .arena-col {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .arena {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* 3-Layer Table */
+      .table-shell {
+        position: relative;
+        width: min(86%, 760px);
+        height: min(76%, 435px);
+        border-radius: var(--table-radius);
+        padding: 10px;
+        background: var(--table-rim);
+        box-shadow:
+          0 28px 80px rgba(0, 0, 0, 0.85),
+          0 0 0 2px var(--heat-color),
+          0 0 70px var(--heat-glow);
+        transition: box-shadow 0.35s ease, border-radius 0.35s ease;
+      }
+      [data-heat='3'] .table-shell {
+        animation: table-overdrive 0.6s ease-in-out infinite alternate;
+      }
+      @keyframes table-overdrive {
+        from { box-shadow: 0 28px 80px rgba(0,0,0,0.85), 0 0 0 2px #ff265c, 0 0 55px rgba(255,38,92,0.55); }
+        to { box-shadow: 0 28px 80px rgba(0,0,0,0.85), 0 0 0 4px #ffdd33, 0 0 115px rgba(255,38,92,0.92); }
+      }
+      .table-wood {
+        width: 100%; height: 100%;
+        border-radius: inherit;
+        padding: 13px;
+        background: var(--table-wood);
+        box-shadow: inset 0 4px 14px rgba(255,255,255,0.14), inset 0 -10px 22px rgba(0,0,0,0.8);
+      }
+      .table-felt {
+        position: relative;
+        width: 100%; height: 100%;
+        border-radius: inherit;
+        background: var(--table-felt);
+        border: 1.5px solid rgba(255, 209, 92, 0.38);
+        box-shadow: inset 0 0 64px rgba(0,0,0,0.68);
+        overflow: hidden;
+      }
+      .table-felt::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0.14;
+        background-image:
+          repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 6px),
+          repeating-linear-gradient(-45deg, rgba(0,0,0,0.28) 0 1px, transparent 1px 6px);
+      }
+
+      /* Rotating Energy Aura inside table */
+      .table-energy-ring {
+        position: absolute;
+        left: 50%; top: 50%;
+        width: 310px; height: 310px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 2px dashed var(--heat-color);
+        opacity: 0.34;
+        animation: spin-cw var(--heat-spin) linear infinite;
+      }
+      @keyframes spin-cw {
+        from { transform: translate(-50%, -50%) rotate(0deg); }
+        to { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+
+      /* Turn Spotlight */
+      .spotlight {
+        position: absolute;
+        left: 50%; top: 50%;
+        width: 300px; height: 300px;
+        transform: translate(-50%, -50%) rotate(var(--spot-deg, -32deg));
+        transition: transform 0.55s cubic-bezier(0.22, 1.2, 0.36, 1);
+        pointer-events: none;
+      }
+      .spotlight::after {
+        content: '';
+        position: absolute;
+        left: 50%; top: 50%;
+        width: 220px; height: 420px;
+        transform: translate(-50%, 0);
+        background: linear-gradient(180deg, rgba(255, 226, 120, 0.36) 0%, rgba(255, 190, 60, 0.08) 65%, transparent 100%);
+        clip-path: polygon(44% 0%, 56% 0%, 96% 100%, 4% 100%);
+        filter: blur(8px);
+      }
+
+      /* ---- CENTER LIVING BID CORE (BALATRO FIRE + METER) ---- */
+      .bid-core {
+        position: absolute;
+        left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 16;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
+      }
+
+      /* Heat Meter Bar above Medallion */
+      .heat-bar-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(6, 10, 20, 0.88);
+        border: 1px solid var(--heat-color);
+        box-shadow: 0 0 18px var(--heat-glow);
+      }
+      .heat-pips {
+        display: flex;
+        gap: 3px;
+      }
+      .heat-pip {
+        width: 14px;
+        height: 6px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.14);
+        transition: all 0.25s ease;
+      }
+      .heat-pip.on-1 { background: #ffd15c; box-shadow: 0 0 8px #ffd15c; }
+      .heat-pip.on-2 { background: #ff7b29; box-shadow: 0 0 10px #ff7b29; }
+      .heat-pip.on-3 { background: #ff265c; box-shadow: 0 0 14px #ff265c; }
+      .heat-tag {
+        font-family: var(--font-num);
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        color: var(--accent-bright);
+      }
+
+      .core-orb {
+        position: relative;
+        width: 174px;
+        height: 174px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(circle at 50% 28%, rgba(255, 245, 200, 0.18) 0%, transparent 52%),
+          radial-gradient(circle at 50% 50%, rgba(12, 20, 36, 0.92) 0%, rgba(4, 7, 16, 0.98) 100%);
+        border: 3px solid var(--heat-color);
+        box-shadow:
+          0 0 0 5px rgba(0, 0, 0, 0.42),
+          0 0 42px var(--heat-glow),
+          inset 0 0 32px rgba(0, 0, 0, 0.8);
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+      [data-theme='neon'] .core-orb { border-radius: 24px; }
+
+      /* Flame aura behind number when HEAT >= 2 (Balatro fire vibe!) */
+      .core-fire {
+        position: absolute;
+        inset: -26px;
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        background:
+          radial-gradient(circle at 50% 62%, rgba(255, 210, 60, 0.72) 0%, rgba(255, 92, 30, 0.45) 42%, rgba(255, 24, 72, 0.15) 66%, transparent 74%);
+        filter: blur(10px);
+        transition: opacity 0.35s ease;
+      }
+      [data-heat='2'] .core-fire {
+        opacity: 0.72;
+        animation: fire-flicker 0.24s ease-in-out infinite alternate;
+      }
+      [data-heat='3'] .core-fire {
+        opacity: 1;
+        inset: -38px;
+        animation: fire-flicker 0.12s ease-in-out infinite alternate;
+      }
+      @keyframes fire-flicker {
+        from { transform: scale(0.95) translateY(2px); }
+        to { transform: scale(1.09) translateY(-5px); }
+      }
+
+      .core-orb.slam {
+        animation: orb-slam 0.42s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+      }
+      @keyframes orb-slam {
+        0% { transform: scale(1.22); }
+        45% { transform: scale(0.91); }
+        100% { transform: scale(1); }
+      }
+
+      .core-eyebrow {
+        position: relative;
+        z-index: 2;
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 0.22em;
+        color: var(--accent-main);
+      }
+
+      .core-num {
+        position: relative;
+        z-index: 2;
+        font-family: var(--font-num);
+        font-size: 70px;
+        font-weight: 900;
+        line-height: 0.96;
+        background: linear-gradient(180deg, #ffffff 0%, var(--accent-bright) 48%, var(--accent-main) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 5px 18px var(--heat-glow));
+      }
+      .core-num.pop {
+        animation: num-boing 0.44s cubic-bezier(0.22, 1.65, 0.36, 1) both;
+      }
+      @keyframes num-boing {
+        0% { transform: scale(1.9) rotate(-6deg); filter: drop-shadow(0 0 38px #fff); }
+        48% { transform: scale(0.88) rotate(3deg); }
+        100% { transform: scale(1) rotate(0); }
+      }
+
+      .shockwave {
+        position: absolute;
+        left: 50%; top: 50%;
+        width: 170px; height: 170px;
+        border-radius: 50%;
+        border: 4px solid #fff7d1;
+        transform: translate(-50%, -50%) scale(0.6);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .shockwave.go {
+        animation: shock-ring 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .shockwave.wild {
+        border-width: 7px;
+        border-color: #ff385c;
+        box-shadow: 0 0 36px #ff385c;
+        animation: shock-ring-wild 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes shock-ring {
+        0% { transform: translate(-50%, -50%) scale(0.65); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+      }
+      @keyframes shock-ring-wild {
+        0% { transform: translate(-50%, -50%) scale(0.55); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+      }
+
+      /* Floating +Delta Pop */
+      .float-delta {
+        position: absolute;
+        left: 50%;
+        top: 12px;
+        transform: translateX(-50%);
+        font-family: var(--font-num);
+        font-size: 28px;
+        font-weight: 900;
+        color: #fff;
+        text-shadow: 0 0 18px var(--accent-main), 0 3px 0 #000;
+        pointer-events: none;
+        animation: delta-fly 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        z-index: 30;
+      }
+      @keyframes delta-fly {
+        0% { transform: translate(-50%, 10px) scale(0.5); opacity: 0; }
+        22% { transform: translate(-50%, -26px) scale(1.3); opacity: 1; }
+        100% { transform: translate(-50%, -72px) scale(0.95); opacity: 0; }
+      }
+
+      .rally-badge {
+        margin-top: 8px;
+        padding: 4px 14px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(255, 209, 92, 0.25), rgba(46, 230, 214, 0.25));
+        border: 1.5px solid var(--accent-main);
+        font-family: var(--font-num);
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        color: var(--accent-bright);
+        box-shadow: 0 0 20px var(--heat-glow);
+      }
+      .rally-badge.bump {
+        animation: badge-bump 0.32s cubic-bezier(0.22, 1.6, 0.36, 1);
+      }
+      @keyframes badge-bump {
+        0% { transform: scale(1.45); }
+        100% { transform: scale(1); }
+      }
+
+      /* ---- SEATS + 3D HOLOGRAM TILT CARDS ---- */
+      .seats-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 18;
+        pointer-events: none;
+      }
+      .seat {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        pointer-events: auto;
+        transition: transform 0.28s cubic-bezier(0.22, 1.3, 0.36, 1);
+      }
+      .seat.is-turn {
+        z-index: 24;
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+      .seat-plate {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px 3px 4px;
+        border-radius: 999px;
+        background: rgba(8, 13, 24, 0.92);
+        border: 1px solid rgba(255,255,255,0.16);
+        box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+      }
+      .seat.is-turn .seat-plate {
+        border-color: var(--accent-main);
+        box-shadow: 0 0 0 2px rgba(255,209,92,0.3), 0 0 26px rgba(255,209,92,0.65);
+      }
+      .seat.is-self .seat-plate {
+        border-color: var(--accent-sub);
+        box-shadow: 0 0 20px rgba(46,230,214,0.4);
+      }
+      .av-ring {
+        position: relative;
+        width: 38px; height: 38px;
+        border-radius: 50%;
+        padding: 2px;
+        background: linear-gradient(145deg, #fff1b8, #9c6814);
+        flex-shrink: 0;
+      }
+      .seat.is-self .av-ring {
+        background: linear-gradient(145deg, #8ffff4, #0d6d6e);
+      }
+      .av-ring img {
+        width: 100%; height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
+      }
+      .seat-name { font-size: 12px; font-weight: 800; line-height: 1.1; }
+      .gems { display: flex; gap: 3px; margin-top: 2px; }
+      .gem {
+        width: 9px; height: 11px;
+        background: linear-gradient(180deg, #ffa6ba, #ff2454 65%, #750820);
+        clip-path: polygon(50% 0%, 100% 35%, 80% 100%, 20% 100%, 0% 35%);
+        filter: drop-shadow(0 0 5px rgba(255, 36, 84, 0.75));
+      }
+      .gem.lost { background: rgba(255,255,255,0.14); filter: none; }
+
+      /* Interactive 3D Tilt Hologram Card (Balatro feel!) */
+      .card-wrap {
+        perspective: 700px;
+      }
+      .g-card {
+        position: relative;
+        width: 58px; height: 78px;
+        transform-style: preserve-3d;
+        transition: transform 0.18s ease-out;
+        cursor: pointer;
+      }
+      .g-card:hover {
+        transform: rotateX(var(--rx, 8deg)) rotateY(var(--ry, -12deg)) translateY(-5px) scale(1.08);
+      }
+      .g-card.flip-open {
+        transition: transform 0.65s cubic-bezier(0.22, 1.35, 0.36, 1);
+        transform: rotateY(180deg);
+      }
+
+      .c-face {
+        position: absolute;
+        inset: 0;
+        border-radius: var(--card-radius);
+        backface-visibility: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .c-front {
+        background: var(--card-bg);
+        border: 2px solid var(--card-border);
+        color: var(--card-text);
+        box-shadow: 0 5px 0 var(--card-edge), 0 12px 24px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.9);
+      }
+      .c-front::before {
+        content: '';
+        position: absolute;
+        inset: 4px;
+        border-radius: calc(var(--card-radius) - 4px);
+        border: 1px solid rgba(160, 118, 36, 0.42);
+      }
+      /* Rainbow holographic sheen on hover or special */
+      .c-holo {
+        position: absolute;
+        inset: -30%;
+        background: linear-gradient(
+          118deg,
+          transparent 26%,
+          rgba(255, 255, 255, 0.45) 42%,
+          rgba(0, 245, 255, 0.25) 48%,
+          rgba(255, 56, 150, 0.25) 54%,
+          transparent 66%
+        );
+        opacity: 0;
+        transform: translateX(-45%);
+        transition: opacity 0.2s ease, transform 0.45s ease;
+        pointer-events: none;
+      }
+      .g-card:hover .c-holo {
+        opacity: 1;
+        transform: translateX(45%);
+      }
+      .c-front.k-double .c-holo,
+      .c-front.k-max0 .c-holo {
+        opacity: 0.85;
+        animation: holo-sweep 2.8s ease-in-out infinite;
+      }
+      @keyframes holo-sweep {
+        0%, 55% { transform: translateX(-65%); }
+        100% { transform: translateX(70%); }
+      }
+
+      .c-front.k-neg {
+        background: linear-gradient(160deg, #fff5f7, #ffc7d4 55%, #e88da3);
+        border-color: #ff385c;
+        color: #8c0a26;
+        box-shadow: 0 5px 0 #7a1026, 0 12px 24px rgba(0,0,0,0.65);
+      }
+      .c-front.k-double {
+        background: linear-gradient(150deg, #0f767a, #083340 52%, #051722);
+        border-color: #00f5ff;
+        color: #c7ffff;
+        box-shadow: 0 5px 0 #074857, 0 0 22px rgba(0, 245, 255, 0.45), 0 12px 24px rgba(0,0,0,0.7);
+      }
+      .c-front.k-max0 {
+        background: linear-gradient(150deg, #8c480a, #3b1905 55%, #1c0a02);
+        border-color: #ffbe3d;
+        color: #ffefc4;
+        box-shadow: 0 5px 0 #5e2c06, 0 0 22px rgba(255, 190, 61, 0.45), 0 12px 24px rgba(0,0,0,0.7);
+      }
+
+      .c-val {
+        position: relative; z-index: 2;
+        font-family: var(--font-num);
+        font-size: 27px;
+        font-weight: 900;
+        line-height: 1;
+      }
+      .c-front.k-double .c-val,
+      .c-front.k-max0 .c-val { font-size: 21px; }
+      .c-corner {
+        position: absolute;
+        font-family: var(--font-num);
+        font-size: 9px;
+        font-weight: 900;
+        opacity: 0.65;
+      }
+      .c-corner.tl { top: 6px; left: 6px; }
+      .c-corner.br { bottom: 6px; right: 6px; transform: rotate(180deg); }
+
+      .c-back {
+        transform: rotateY(180deg);
+        background: var(--card-back);
+        border: 2px solid var(--accent-main);
+        box-shadow: 0 5px 0 #040710, 0 12px 24px rgba(0,0,0,0.75), inset 0 0 22px rgba(255,209,92,0.22);
+      }
+      .g-card.self-back .c-front { transform: rotateY(180deg); }
+      .g-card.self-back .c-back { transform: rotateY(0deg); }
+      .c-back-grid {
+        position: absolute; inset: 4px;
+        border-radius: calc(var(--card-radius) - 4px);
+        border: 1px solid rgba(255,209,92,0.42);
+        background:
+          repeating-linear-gradient(45deg, transparent 0 5px, rgba(255,209,92,0.1) 5px 6px),
+          repeating-linear-gradient(-45deg, transparent 0 5px, rgba(46,230,214,0.08) 5px 6px);
+      }
+      .c-back-q {
+        position: relative; z-index: 2;
+        font-family: var(--font-num);
+        font-size: 28px;
+        font-weight: 900;
+        color: var(--accent-bright);
+        text-shadow: 0 0 16px var(--accent-main);
+      }
+
+      .seat-tag {
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 900;
+        background: rgba(6, 10, 20, 0.92);
+        border: 1px solid rgba(255, 209, 92, 0.48);
+        color: var(--accent-bright);
+      }
+      .seat-tag.turn {
+        background: linear-gradient(180deg, #fff1b8, #d49b24);
+        color: #140d04;
+        box-shadow: 0 0 18px rgba(255, 209, 92, 0.72);
+      }
+
+      /* Mobile overrides */
+      .m-strip {
+        display: none;
+        gap: 8px;
+        padding: 8px 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      [data-device='mobile'] .table-shell,
+      [data-device='mobile'] .seats-layer,
+      [data-device='mobile'] .side-rail { display: none; }
+      [data-device='mobile'] .m-strip { display: flex; }
+      [data-device='mobile'] .arena { flex-direction: column; justify-content: space-between; }
+      [data-device='mobile'] .bid-core { position: relative; left: auto; top: auto; transform: none; margin: auto 0; }
+      [data-device='mobile'] .core-orb { width: 152px; height: 152px; }
+      [data-device='mobile'] .core-num { font-size: 56px; }
+
+      .m-seat {
+        flex: 0 0 78px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 4px;
+        border-radius: 12px;
+        background: var(--panel-bg);
+        border: 1px solid rgba(255,255,255,0.14);
+      }
+      .m-seat .g-card { width: 44px; height: 60px; }
+      .m-seat .c-val { font-size: 19px; }
+
+      /* ---- TACTILE JUICY ACTION DOCK ---- */
+      .dock {
+        position: relative;
+        z-index: 26;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 16px 15px;
+        background: linear-gradient(180deg, rgba(6, 10, 20, 0.74), rgba(3, 6, 14, 0.98) 38%);
+        border-top: 1px solid var(--panel-border);
+      }
+      .dock-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        max-width: 800px;
+        flex-wrap: wrap;
+      }
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px;
+        border-radius: 14px;
+        background: rgba(0,0,0,0.52);
+        border: 1px solid var(--panel-border);
+      }
+      .step-btn {
+        appearance: none;
+        height: 42px;
+        min-width: 42px;
+        padding: 0 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,209,92,0.38);
+        background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(0,0,0,0.4));
+        color: var(--text-main);
+        font-family: var(--font-num);
+        font-size: 15px;
+        font-weight: 900;
+        cursor: pointer;
+        box-shadow: 0 4px 0 rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.18);
+        transition: transform 0.08s ease;
+      }
+      .step-btn:hover { border-color: var(--accent-main); color: var(--accent-bright); }
+      .step-btn:active { transform: translateY(3px) scale(0.95); box-shadow: 0 1px 0 rgba(0,0,0,0.72); }
+
+      .dial {
+        min-width: 72px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #050812, #111b33);
+        border: 2px solid var(--accent-main);
+        font-family: var(--font-num);
+        font-size: 30px;
+        font-weight: 900;
+        color: var(--accent-bright);
+        box-shadow: inset 0 3px 12px rgba(0,0,0,0.85), 0 0 18px rgba(255,209,92,0.28);
+      }
+      .dial.kick {
+        animation: dial-kick 0.2s cubic-bezier(0.22, 1.7, 0.36, 1);
+      }
+      @keyframes dial-kick {
+        0% { transform: scale(1.26) translateY(-3px); border-color: #fff; }
+        100% { transform: scale(1) translateY(0); }
+      }
+
+      .cta-pair {
+        display: flex;
+        gap: 10px;
+        flex: 1;
+        min-width: 260px;
+        max-width: 430px;
+      }
+      .btn-juicy {
+        position: relative;
+        flex: 1;
+        height: 52px;
+        border: none;
+        border-radius: var(--btn-radius);
+        clip-path: var(--btn-clip);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        font-weight: 900;
+        cursor: pointer;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        transition: transform 0.08s ease, filter 0.14s ease;
+      }
+      .btn-juicy::after {
+        content: '';
+        position: absolute;
+        top: 0; left: -120%;
+        width: 60%; height: 100%;
+        background: linear-gradient(105deg, transparent, rgba(255,255,255,0.45), transparent);
+        animation: btn-glint 3.2s ease-in-out infinite;
+      }
+      @keyframes btn-glint {
+        0%, 65% { left: -120%; }
+        100% { left: 160%; }
+      }
+      .btn-juicy:hover { filter: brightness(1.1); transform: translateY(-1px); }
+      .btn-juicy:active { transform: translateY(4px) scale(0.98); }
+
+      .btn-gold {
+        background: linear-gradient(180deg, #fff7d1 0%, var(--accent-main) 46%, var(--accent-deep) 100%);
+        color: #1a1003;
+        box-shadow: 0 6px 0 #5e3b06, 0 12px 28px rgba(255, 209, 92, 0.42), inset 0 1px 0 #fff;
+      }
+      .btn-gold:active { box-shadow: 0 2px 0 #5e3b06; }
+
+      .btn-coyote {
+        background: linear-gradient(180deg, #ff7892 0%, var(--accent-danger) 48%, var(--accent-danger-deep) 100%);
+        color: #fff;
+        text-shadow: 0 2px 6px rgba(0,0,0,0.55);
+        box-shadow: 0 6px 0 #470515, 0 12px 30px rgba(255, 42, 86, 0.48), inset 0 1px 0 rgba(255,210,220,0.7);
+      }
+      .btn-coyote:active { box-shadow: 0 2px 0 #470515; }
+
+      .side-rail {
+        width: 230px;
+        flex-shrink: 0;
+        padding: 12px;
+        background: rgba(4, 8, 16, 0.72);
+        border-left: 1px solid rgba(255,255,255,0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .log-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 8px;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.04);
+        font-size: 12px;
+      }
+      .log-row img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+
+      /* =====================================================================
+         7. OVERLAYS: KINETIC BANNER, LIGHTNING, CLAW SLASH COYOTE,
+            BALATRO-STYLE SCORING SHOWDOWN!
+         ===================================================================== */
+      .svg-fx {
+        position: absolute;
+        inset: 0;
+        width: 100%; height: 100%;
+        pointer-events: none;
+        z-index: 64;
+      }
+
+      /* Kinetic Stamp Callout */
+      .stamp-callout {
+        position: absolute;
+        left: 50%; top: 24%;
+        transform: translate(-50%, -50%) skewX(-12deg) scale(2.4);
+        z-index: 72;
+        padding: 10px 40px;
+        background: linear-gradient(90deg, rgba(12,6,20,0.96), rgba(140,14,42,0.96), rgba(12,6,20,0.96));
+        border-top: 3px solid #fff3b0;
+        border-bottom: 3px solid #fff3b0;
+        box-shadow: 0 0 55px rgba(255, 56, 92, 0.8);
+        text-align: center;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .stamp-callout.go {
+        animation: stamp-slam 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes stamp-slam {
+        0% { opacity: 0; transform: translate(-50%, -50%) skewX(-12deg) scale(2.6); }
+        14% { opacity: 1; transform: translate(-50%, -50%) skewX(-12deg) scale(0.95); }
+        22% { transform: translate(-50%, -50%) skewX(-12deg) scale(1.04); }
+        78% { opacity: 1; transform: translate(-50%, -50%) skewX(-12deg) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -50%) skewX(-12deg) scale(1.18) translateX(80px); }
+      }
+      .stamp-callout small {
+        display: block;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.28em;
+        color: #ffea9c;
+      }
+      .stamp-callout h3 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 38px;
+        font-weight: 900;
+        color: #fff;
+        text-shadow: 0 4px 20px rgba(255, 200, 60, 0.9);
+      }
+
+      /* COYOTE 3-CLAW SLASH FULLSCREEN */
+      .coyote-cutin {
+        position: absolute;
+        inset: 0;
+        z-index: 82;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(5, 2, 10, 0.88);
+        overflow: hidden;
+      }
+      .coyote-cutin.active { display: flex; }
+
+      /* Speedlines radial burst */
+      .speedlines {
+        position: absolute;
+        inset: -30%;
+        background: repeating-conic-gradient(
+          from 0deg at 50% 50%,
+          rgba(255, 230, 140, 0.14) 0deg 3deg,
+          transparent 3deg 12deg
+        );
+        animation: spin-cw 6s linear infinite;
+      }
+
+      .claw-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%; height: 100%;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .claw-path {
+        fill: none;
+        stroke: #fff7d1;
+        stroke-width: 12;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 18px #ff265c);
+        stroke-dasharray: 1400;
+        stroke-dashoffset: 1400;
+      }
+      .coyote-cutin.active .claw-path {
+        animation: draw-claw 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards;
+      }
+      .coyote-cutin.active .claw-path.c2 { animation-delay: 0.22s; }
+      .coyote-cutin.active .claw-path.c3 { animation-delay: 0.30s; }
+      @keyframes draw-claw {
+        to { stroke-dashoffset: 0; }
+      }
+
+      .coyote-band {
+        position: relative;
+        z-index: 4;
+        width: 130%;
+        padding: 30px 24px;
+        transform: rotate(-6deg);
+        background: linear-gradient(90deg, #0d0410 0%, #9c0c2e 26%, #e61c48 50%, #9c0c2e 74%, #0d0410 100%);
+        border-top: 4px solid #fff3b0;
+        border-bottom: 4px solid #fff3b0;
+        box-shadow: 0 0 100px rgba(255, 32, 82, 0.92);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 26px;
+        opacity: 0;
+        animation: band-slam 2.35s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+      }
+      @keyframes band-slam {
+        0% { transform: rotate(-6deg) scale(2.15); opacity: 0; }
+        12% { transform: rotate(-6deg) scale(0.96); opacity: 1; }
+        18% { transform: rotate(-6deg) scale(1.0); opacity: 1; }
+        86% { transform: rotate(-6deg) scale(1.06); opacity: 1; }
+        100% { transform: rotate(-6deg) scale(1.22); opacity: 0; }
+      }
+      .coyote-vs-side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .coyote-vs-side img {
+        width: 92px; height: 92px;
+        border-radius: 50%;
+        border: 4px solid #fff3b0;
+        box-shadow: 0 0 36px #ffd15c;
+        object-fit: cover;
+      }
+      .coyote-vs-side.target img {
+        width: 78px; height: 78px;
+        border-color: #ff9eb5;
+        box-shadow: 0 0 26px rgba(255, 56, 92, 0.8);
+      }
+      .coyote-vs-name {
+        font-size: 12px;
+        font-weight: 900;
+        color: #fff6cf;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      }
+      .coyote-skip-hint {
+        position: absolute;
+        bottom: 26px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        color: rgba(255, 240, 210, 0.72);
+      }
+      .coyote-band h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 66px;
+        font-weight: 900;
+        line-height: 0.95;
+        color: #fff;
+        text-shadow: 0 6px 0 #4a0414, 0 0 36px rgba(255, 220, 120, 0.9);
+      }
+
+      /* =====================================================================
+         8. BALATRO-STYLE LIVE SCORING SHOWDOWN OVERLAY (THE DOPAMINE CLIMAX!)
+         ===================================================================== */
+      .showdown-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 84;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 20px;
+        background: radial-gradient(circle at 50% 42%, rgba(20, 28, 56, 0.94) 0%, rgba(4, 6, 14, 0.98) 78%);
+        backdrop-filter: blur(6px);
+      }
+      .showdown-overlay.active { display: flex; }
+
+      .sd-header {
+        font-family: var(--font-num);
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.24em;
+        color: var(--accent-main);
+        text-transform: uppercase;
+      }
+
+      /* Versus Scoreboard (Bid vs Live Running Total) */
+      .sd-board {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+      }
+      .sd-box {
+        position: relative;
+        min-width: 152px;
+        padding: 14px 24px;
+        border-radius: 18px;
+        background: rgba(0, 0, 0, 0.58);
+        border: 2px solid rgba(255, 255, 255, 0.16);
+        text-align: center;
+      }
+      .sd-box.live {
+        border-color: var(--accent-sub);
+        box-shadow: 0 0 38px rgba(46, 230, 214, 0.35);
+      }
+      .sd-box.live.blazing {
+        border-color: #ff7b29;
+        box-shadow: 0 0 55px rgba(255, 110, 35, 0.72);
+      }
+      .sd-box.live.over {
+        border-color: #ff265c;
+        box-shadow: 0 0 65px rgba(255, 38, 92, 0.85);
+      }
+      .sd-box span {
+        display: block;
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text-dim);
+        letter-spacing: 0.08em;
+      }
+      .sd-num {
+        font-family: var(--font-num);
+        font-size: 64px;
+        font-weight: 900;
+        line-height: 1;
+        margin-top: 4px;
+        color: var(--accent-bright);
+      }
+      .sd-box.live .sd-num { color: #7efbf0; }
+      .sd-box.live.blazing .sd-num { color: #ffe082; }
+      .sd-num.jump {
+        animation: sd-jump 0.24s cubic-bezier(0.22, 1.8, 0.36, 1);
+      }
+      @keyframes sd-jump {
+        0% { transform: scale(1.5) rotate(-5deg); color: #fff; }
+        100% { transform: scale(1) rotate(0); }
+      }
+
+      .sd-vs {
+        font-family: var(--font-num);
+        font-size: 32px;
+        font-weight: 900;
+        color: var(--accent-danger);
+      }
+
+      .sd-event-line {
+        min-height: 34px;
+        padding: 5px 18px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 209, 92, 0.38);
+        font-size: 15px;
+        font-weight: 900;
+        color: #fff;
+        letter-spacing: 0.04em;
+        transition: all 0.2s ease;
+      }
+      .sd-event-line.special {
+        background: linear-gradient(90deg, rgba(255, 120, 30, 0.45), rgba(255, 36, 92, 0.45));
+        border-color: #fff0a8;
+        transform: scale(1.08);
+        box-shadow: 0 0 28px rgba(255, 110, 40, 0.6);
+      }
+
+      /* Cards row that bounce one-by-one as counted */
+      .sd-cards {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        max-width: 780px;
+      }
+      .sd-card-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        opacity: 0.35;
+        transform: scale(0.92);
+        transition: all 0.24s cubic-bezier(0.22, 1.5, 0.36, 1);
+      }
+      .sd-card-slot.counted {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .sd-card-slot.active-pop {
+        opacity: 1;
+        transform: scale(1.24) translateY(-12px);
+        z-index: 5;
+      }
+      .sd-card-slot.shattered {
+        opacity: 0.35;
+        filter: grayscale(1);
+        transform: scale(0.86) rotate(-8deg);
+      }
+      .sd-card-slot.shattered .c-val {
+        text-decoration: line-through;
+        color: #ff476e;
+      }
+
+      /* Final Verdict Stamp inside Showdown */
+      .sd-verdict {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        animation: stamp-enter 0.45s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+      }
+      .sd-verdict.show { display: flex; }
+      @keyframes stamp-enter {
+        0% { transform: scale(2.2); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      .sd-verdict-title {
+        font-family: var(--font-display);
+        font-size: 36px;
+        font-weight: 900;
+        color: #fff6cf;
+        text-shadow: 0 0 32px #ffd15c, 0 4px 0 #5e3b06;
+      }
+
+      /* Home & Result Screens (kept sleek & cohesive) */
+      .simple-wrap {
+        width: 100%;
+        max-width: 1040px;
+        margin: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow-y: auto;
+      }
+      .panel-card {
+        border-radius: 16px;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        padding: 22px;
+        box-shadow: 0 22px 60px rgba(0,0,0,0.65);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <!-- ==================== STUDIO CONTROL BAR ==================== -->
+      <header class="studio-bar">
+        <div class="studio-group">
+          <span class="studio-lbl">テーマ</span>
+          <button class="pill active" data-theme-btn="casino">A. Royal Fever</button>
+          <button class="pill" data-theme-btn="blazing">B. Blazing Coyote</button>
+          <button class="pill" data-theme-btn="neon">C. Neon Overdrive</button>
+        </div>
+
+        <div class="studio-group">
+          <span class="studio-lbl">表示</span>
+          <button class="pill active" data-device-btn="desktop">🖥 PC</button>
+          <button class="pill" data-device-btn="mobile">📱 スマホ</button>
+        </div>
+
+        <div class="studio-group">
+          <span class="studio-lbl">脳汁テスト</span>
+          <button class="pill fx-sub" id="fx-bid">✨ 宣言スマッシュ</button>
+          <button class="pill fx-hot" id="fx-wild">🔥 WILD CALL (+12)</button>
+          <button class="pill fx-hot" id="fx-heat">🌡️ HEAT: <span id="heat-val">1</span></button>
+          <button class="pill fx-sub" id="fx-skill">⚡ 落雷ダブル</button>
+          <button class="pill fx-coyote" id="fx-coyote">🐺 COYOTE → 加算コンボ決着！</button>
+          <button class="pill active" id="fx-sfx">🔊 音 ON</button>
+        </div>
+      </header>
+
+      <div class="hint-strip">
+        <span>
+          <strong>爽快感テストのコツ:</strong> ① 下の <strong>+1 / +5 を連打</strong>（音程上昇＋火花） → ② <strong>「宣言」</strong>で叩きつけ → ③ 右上の <strong>「🐺 COYOTE → 加算コンボ決着！」</strong>で Balatro 式 1枚ずつ加算→MAX→0破壊→額札オープン→×2炎上を体験！
+        </span>
+        <span style="opacity: 0.78;">カードにマウスを乗せると 3D ホログラム反射します</span>
+      </div>
+
+      <!-- ==================== STAGE ==================== -->
+      <div class="viewport-wrap">
+        <div class="stage" id="stage">
+          <canvas id="bg-canvas"></canvas>
+          <div class="heat-edge"></div>
+
+          <!-- Header -->
+          <div class="game-header">
+            <div class="brand">
+              <img data-asset="brand/logo-mark.webp" alt="Wild Count" />
+              <span class="brand-name">WILD COUNT</span>
+            </div>
+            <div class="hdr-chips">
+              <span class="chip hide-m">ROOM <b>AB7KQ2</b></span>
+              <span class="chip">第 <b>3</b> ラウンド</span>
+              <span class="chip">山札 <b>24</b></span>
+            </div>
+          </div>
+
+          <!-- Main Game Screen -->
+          <section class="screen" id="screen-game">
+            <div class="game-layout">
+              <div class="arena-col">
+                <div class="arena" id="arena">
+                  <div class="m-strip" id="m-strip"></div>
+
+                  <div class="table-shell">
+                    <div class="table-wood">
+                      <div class="table-felt">
+                        <div class="table-energy-ring"></div>
+                        <div class="spotlight" id="spotlight"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- SVG FX (Lightning / RALLY arc) -->
+                  <svg class="svg-fx" id="svg-fx" viewBox="0 0 1000 600" preserveAspectRatio="none"></svg>
+
+                  <!-- Living Bid Core -->
+                  <div class="bid-core" id="bid-core">
+                    <div class="heat-bar-wrap">
+                      <span class="heat-tag" id="heat-tag">HEAT</span>
+                      <div class="heat-pips">
+                        <span class="heat-pip on-1" id="hp1"></span>
+                        <span class="heat-pip" id="hp2"></span>
+                        <span class="heat-pip" id="hp3"></span>
+                      </div>
+                    </div>
+                    <div class="core-orb" id="core-orb">
+                      <div class="core-fire"></div>
+                      <div class="shockwave" id="shockwave"></div>
+                      <span class="core-eyebrow">現在の宣言</span>
+                      <div class="core-num" id="core-num">18</div>
+                    </div>
+                    <div class="rally-badge" id="rally-badge">RALLY ×4 🔥</div>
+                  </div>
+
+                  <!-- Seats -->
+                  <div class="seats-layer" id="seats-layer"></div>
+                </div>
+
+                <!-- Juicy Action Dock -->
+                <div class="dock">
+                  <div class="dock-row">
+                    <div class="stepper">
+                      <button class="step-btn" id="btn-m1">−</button>
+                      <div class="dial" id="dial-val">19</div>
+                      <button class="step-btn" id="btn-p1">＋</button>
+                      <button class="step-btn" id="btn-q1">+1</button>
+                      <button class="step-btn" id="btn-q5">+5</button>
+                    </div>
+                    <div class="cta-pair">
+                      <button class="btn-juicy btn-gold" id="btn-declare">
+                        <span id="declare-lbl">19 を宣言！</span>
+                      </button>
+                      <button class="btn-juicy btn-coyote" id="btn-coyote">
+                        <span>🐾</span>
+                        <span>コヨーテ！</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quiet Log Rail -->
+              <aside class="side-rail">
+                <div style="font-size:11px;font-weight:800;color:var(--text-dim);letter-spacing:0.12em;">対戦ログ</div>
+                <div id="log-box" style="display:flex;flex-direction:column;gap:7px;overflow-y:auto;">
+                  <div class="log-row">
+                    <img data-asset="avatars/falcon.webp" alt="" />
+                    <div><b>ハヤブサ</b> が <b>18</b> を宣言</div>
+                  </div>
+                  <div class="log-row">
+                    <img data-asset="avatars/wolf.webp" alt="" />
+                    <div><b>オオカミ</b> が <b>14</b> を宣言</div>
+                  </div>
+                  <div class="log-row">
+                    <img data-asset="avatars/raccoon.webp" alt="" />
+                    <div><b>アライグマ</b> が <b>10</b> を宣言</div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- Kinetic Stamp Callout -->
+          <div class="stamp-callout" id="stamp-callout">
+            <small id="stamp-sub">BOLD CALL</small>
+            <h3 id="stamp-main">WILD CALL +12!!</h3>
+          </div>
+
+          <!-- COYOTE 3-CLAW SLASH -->
+          <div class="coyote-cutin" id="coyote-cutin" title="クリックでスキップ">
+            <div class="speedlines"></div>
+            <svg class="claw-svg" viewBox="0 0 1200 700" preserveAspectRatio="none">
+              <path class="claw-path c1" d="M 140 80 Q 560 310 1080 540" />
+              <path class="claw-path c2" d="M 180 40 Q 610 270 1120 490" />
+              <path class="claw-path c3" d="M 100 130 Q 520 360 1030 595" />
+            </svg>
+            <div class="coyote-band">
+              <div class="coyote-vs-side">
+                <img data-asset="avatars/coyote.webp" alt="" />
+                <span class="coyote-vs-name">あなた（挑戦）</span>
+              </div>
+              <div style="text-align:center;">
+                <div style="font-size:12px;font-weight:900;letter-spacing:0.32em;color:#fff3b0;">CHALLENGE TRIGGERED</div>
+                <h2>COYOTE!!</h2>
+                <div style="font-size:15px;font-weight:900;color:#ffe6eb;margin-top:6px;">
+                  ハヤブサの宣言「<span id="coyote-num-ref" style="font-family:var(--font-num);font-size:20px;color:#fff3b0;">55</span>」を疑う!!
+                </div>
+              </div>
+              <div class="coyote-vs-side target hide-m">
+                <img data-asset="avatars/falcon.webp" alt="" />
+                <span class="coyote-vs-name">ハヤブサ（宣言）</span>
+              </div>
+            </div>
+            <div class="coyote-skip-hint">タップでスキップ</div>
+          </div>
+
+          <!-- BALATRO-STYLE LIVE SCORING SHOWDOWN -->
+          <div class="showdown-overlay" id="showdown-overlay">
+            <div class="sd-header">⚡ COYOTE SHOWDOWN — 全札カウント開始 ⚡</div>
+
+            <div class="sd-board">
+              <div class="sd-box">
+                <span>ハヤブサの宣言</span>
+                <div class="sd-num" id="sd-bid">55</div>
+              </div>
+              <div class="sd-vs">VS</div>
+              <div class="sd-box live" id="sd-live-box">
+                <span>現在の合計</span>
+                <div class="sd-num" id="sd-total">0</div>
+              </div>
+            </div>
+
+            <div class="sd-event-line" id="sd-event-line">カードを1枚ずつ計算しています…</div>
+
+            <div class="sd-cards" id="sd-cards"></div>
+
+            <div class="sd-verdict" id="sd-verdict">
+              <div class="sd-verdict-title" id="sd-verdict-title">🔥 宣言側の大逆転勝利!! (62 ≥ 55)</div>
+              <div style="display:flex;gap:10px;">
+                <button class="btn-juicy btn-gold" style="padding:0 24px;height:44px;font-size:14px;" id="btn-sd-replay">
+                  🔁 もう一回見る
+                </button>
+                <button class="btn-juicy btn-coyote" style="padding:0 24px;height:44px;font-size:14px;" id="btn-sd-close">
+                  テーブルへ戻る
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="screen-flash" id="screen-flash"></div>
+          <canvas id="burst-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* =====================================================================
+         1. ASSETS
+         ===================================================================== */
+      function bindAsset(img, rel) {
+        img.src = '/' + rel
+        img.onerror = () => {
+          if (!img.dataset.fb) {
+            img.dataset.fb = '1'
+            img.src = '../../public/' + rel
+          }
+        }
+      }
+      document.querySelectorAll('img[data-asset]').forEach((i) => bindAsset(i, i.dataset.asset))
+
+      /* =====================================================================
+         2. DATA & STATE
+         ===================================================================== */
+      const PLAYERS = [
+        { id: 'owl', name: 'フクロウ', av: 'avatars/owl.webp', card: '-2', val: -2, kind: 'neg', lives: 3, bid: 5, x: '22%', y: '18%' },
+        { id: 'kit', name: 'キタロー', av: 'avatars/kit.webp', card: '+5', val: 5, kind: 'num', lives: 3, bid: 8, x: '50%', y: '12%' },
+        { id: 'raccoon', name: 'アライグマ', av: 'avatars/raccoon.webp', card: '+10', val: 10, kind: 'num', lives: 2, bid: 10, x: '78%', y: '18%' },
+        { id: 'wolf', name: 'オオカミ', av: 'avatars/wolf.webp', card: '×2', val: 0, kind: 'double', lives: 3, bid: 14, x: '87%', y: '48%' },
+        { id: 'falcon', name: 'ハヤブサ', av: 'avatars/falcon.webp', card: '+16', val: 16, kind: 'num', lives: 3, bid: 18, isTurn: true, x: '76%', y: '79%' },
+        { id: 'self', name: 'あなた', av: 'avatars/coyote.webp', card: '+4', val: 4, kind: 'num', lives: 3, bid: null, isSelf: true, x: '50%', y: '85%' },
+        { id: 'deer', name: 'シカ', av: 'avatars/deer.webp', card: 'M→0', val: 0, kind: 'max0', lives: 2, bid: null, x: '24%', y: '79%' },
+        { id: 'fox', name: 'キツネ', av: 'avatars/fox.webp', card: '+14', val: 14, kind: 'num', lives: 3, bid: null, x: '13%', y: '48%' },
+      ]
+
+      let currentBid = 18
+      let draftBid = 19
+      let rallyCount = 4
+      let heatLevel = 1
+      let sfxOn = true
+      let stepStreak = 0
+      let stepStreakTimer = null
+      let audioCtx = null
+
+      const root = document.documentElement
+      const stage = document.getElementById('stage')
+
+      /* =====================================================================
+         3. COMMERCIAL-GRADE DSP WEB AUDIO ENGINE
+            Master Bus: Soft Saturator → Convolver Reverb (Send) → Compressor
+            Voices: Casino Chip Click, FM Brass/Bell, Cinematic Sub-Boom,
+                    Filtered Noise Whoosh/Shatter, Detuned Brass Chord
+         ===================================================================== */
+      let masterBus = null
+      let reverbSend = null
+      let noiseBufCache = null
+
+      function makeImpulseResponse(ctx, seconds = 1.6, decay = 2.6) {
+        const rate = ctx.sampleRate
+        const len = Math.floor(rate * seconds)
+        const buf = ctx.createBuffer(2, len, rate)
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch)
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, decay)
+            // Slight early-reflection shaping + stereo decorrelation
+            const early = i < rate * 0.04 ? 0.45 : 1.0
+            data[i] = (Math.random() * 2 - 1) * env * early
+          }
+        }
+        return buf
+      }
+
+      function makeWarmCurve(amount = 18) {
+        const n = 2048
+        const curve = new Float32Array(n)
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1
+          curve[i] = ((Math.PI + amount) * x) / (Math.PI + amount * Math.abs(x))
+        }
+        return curve
+      }
+
+      function getAudioGraph() {
+        if (!sfxOn) return null
+        if (!audioCtx) {
+          const C = window.AudioContext || window.webkitAudioContext
+          if (!C) return null
+          audioCtx = new C()
+
+          // Master Dynamics Compressor (prevents harsh clipping & glues impact)
+          const comp = audioCtx.createDynamicsCompressor()
+          comp.threshold.value = -14
+          comp.knee.value = 18
+          comp.ratio.value = 5
+          comp.attack.value = 0.004
+          comp.release.value = 0.16
+
+          // Warm subtle tape/tube saturation
+          const sat = audioCtx.createWaveShaper()
+          sat.curve = makeWarmCurve(12)
+          sat.oversample = '2x'
+
+          // Master gain
+          const outGain = audioCtx.createGain()
+          outGain.gain.value = 0.9
+
+          // Dry bus
+          masterBus = audioCtx.createGain()
+          masterBus.gain.value = 1.0
+
+          // Stereo Hall Reverb Send (filtered so low end stays punchy)
+          reverbSend = audioCtx.createGain()
+          reverbSend.gain.value = 0.36
+          const revHP = audioCtx.createBiquadFilter()
+          revHP.type = 'highpass'
+          revHP.frequency.value = 260
+          const revLP = audioCtx.createBiquadFilter()
+          revLP.type = 'lowpass'
+          revLP.frequency.value = 4600
+          const conv = audioCtx.createConvolver()
+          conv.buffer = makeImpulseResponse(audioCtx, 1.5, 2.8)
+
+          masterBus.connect(sat)
+          reverbSend.connect(revHP)
+          revHP.connect(revLP)
+          revLP.connect(conv)
+          conv.connect(sat)
+
+          sat.connect(comp)
+          comp.connect(outGain)
+          outGain.connect(audioCtx.destination)
+
+          // Shared 2-second white noise buffer
+          const nb = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate)
+          const d = nb.getChannelData(0)
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+          noiseBufCache = nb
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume()
+        return { ctx: audioCtx, dry: masterBus, wet: reverbSend, noise: noiseBufCache }
+      }
+
+      /** Connect a node to dry + optional reverb wet amount */
+      function route(g, node, wetAmt = 0.3) {
+        node.connect(g.dry)
+        if (wetAmt > 0) {
+          const w = g.ctx.createGain()
+          w.gain.value = wetAmt
+          node.connect(w)
+          w.connect(g.wet)
+        }
+      }
+
+      /** Cinematic Sub-Bass Boom (chest thump, not buzzy beep) */
+      function playSubBoom(g, { startHz = 115, endHz = 34, dur = 0.45, vol = 0.55, delay = 0 } = {}) {
+        const t = g.ctx.currentTime + delay
+        const osc = g.ctx.createOscillator()
+        const body = g.ctx.createGain()
+        const lp = g.ctx.createBiquadFilter()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(startHz, t)
+        osc.frequency.exponentialRampToValueAtTime(endHz, t + dur * 0.65)
+
+        // Subtle second harmonic punch for laptop/phone speaker audibility
+        const sub2 = g.ctx.createOscillator()
+        const sub2g = g.ctx.createGain()
+        sub2.type = 'triangle'
+        sub2.frequency.setValueAtTime(startHz * 1.5, t)
+        sub2.frequency.exponentialRampToValueAtTime(endHz * 1.5, t + dur * 0.4)
+        sub2g.gain.setValueAtTime(vol * 0.25, t)
+        sub2g.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.35)
+
+        lp.type = 'lowpass'
+        lp.frequency.setValueAtTime(320, t)
+        lp.frequency.exponentialRampToValueAtTime(95, t + dur)
+
+        body.gain.setValueAtTime(0.001, t)
+        body.gain.linearRampToValueAtTime(vol, t + 0.008)
+        body.gain.exponentialRampToValueAtTime(0.001, t + dur)
+
+        osc.connect(lp)
+        sub2.connect(sub2g)
+        sub2g.connect(lp)
+        lp.connect(body)
+        route(g, body, 0.14)
+
+        osc.start(t)
+        sub2.start(t)
+        osc.stop(t + dur + 0.04)
+        sub2.stop(t + dur + 0.04)
+      }
+
+      /** FM Metallic Bell / Coin / Blade Shimmer (rich inharmonic partials) */
+      function playFMBell(g, { freq = 587, ratio = 2.756, modIndex = 240, dur = 0.5, vol = 0.18, delay = 0, wet = 0.55 } = {}) {
+        const t = g.ctx.currentTime + delay
+        const car = g.ctx.createOscillator()
+        const mod = g.ctx.createOscillator()
+        const modG = g.ctx.createGain()
+        const env = g.ctx.createGain()
+
+        car.type = 'sine'
+        car.frequency.setValueAtTime(freq, t)
+        mod.type = 'sine'
+        mod.frequency.setValueAtTime(freq * ratio, t)
+
+        // Modulation decays faster than carrier → bright attack, warm tail
+        modG.gain.setValueAtTime(modIndex, t)
+        modG.gain.exponentialRampToValueAtTime(0.5, t + dur * 0.55)
+
+        env.gain.setValueAtTime(0.001, t)
+        env.gain.linearRampToValueAtTime(vol, t + 0.004)
+        env.gain.exponentialRampToValueAtTime(0.0008, t + dur)
+
+        mod.connect(modG)
+        modG.connect(car.frequency)
+        car.connect(env)
+        route(g, env, wet)
+
+        car.start(t)
+        mod.start(t)
+        car.stop(t + dur + 0.04)
+        mod.stop(t + dur + 0.04)
+      }
+
+      /** Filtered Noise Burst / Whoosh / Blade / Shatter */
+      function playFilteredNoise(g, { dur = 0.25, fStart = 3600, fEnd = 600, q = 1.6, type = 'bandpass', vol = 0.28, delay = 0, wet = 0.35 } = {}) {
+        const t = g.ctx.currentTime + delay
+        const src = g.ctx.createBufferSource()
+        src.buffer = g.noise
+        const flt = g.ctx.createBiquadFilter()
+        flt.type = type
+        flt.Q.value = q
+        flt.frequency.setValueAtTime(fStart, t)
+        flt.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), t + dur)
+
+        const env = g.ctx.createGain()
+        env.gain.setValueAtTime(0.001, t)
+        env.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2))
+        env.gain.exponentialRampToValueAtTime(0.001, t + dur)
+
+        src.connect(flt)
+        flt.connect(env)
+        route(g, env, wet)
+
+        src.start(t, Math.random() * 0.8, dur + 0.04)
+      }
+
+      /** Lush Detuned Brass / Cinematic Pad Chord (zero 8-bit harshness) */
+      function playBrassVoice(g, { freq = 220, dur = 0.9, vol = 0.14, delay = 0, attack = 0.04, cutoff = 1800, wet = 0.5 } = {}) {
+        const t = g.ctx.currentTime + delay
+        const flt = g.ctx.createBiquadFilter()
+        flt.type = 'lowpass'
+        flt.Q.value = 1.4
+        flt.frequency.setValueAtTime(cutoff * 0.35, t)
+        flt.frequency.exponentialRampToValueAtTime(cutoff, t + attack + 0.08)
+        flt.frequency.exponentialRampToValueAtTime(cutoff * 0.45, t + dur)
+
+        const env = g.ctx.createGain()
+        env.gain.setValueAtTime(0.001, t)
+        env.gain.linearRampToValueAtTime(vol, t + attack)
+        env.gain.exponentialRampToValueAtTime(0.001, t + dur)
+
+        // Two slightly detuned sawtooth oscillators → lush brass/string width
+        ;[-7, 7].forEach((cents) => {
+          const osc = g.ctx.createOscillator()
+          osc.type = 'sawtooth'
+          osc.frequency.setValueAtTime(freq, t)
+          osc.detune.value = cents
+          osc.connect(flt)
+          osc.start(t)
+          osc.stop(t + dur + 0.05)
+        })
+
+        flt.connect(env)
+        route(g, env, wet)
+      }
+
+      /** Tactile Casino Chip / Wooden Click */
+      function playChipClick(g, pitchMult = 1, vol = 0.24, delay = 0) {
+        // Short resonant woody/ceramic clack
+        playFilteredNoise(g, { dur: 0.032, fStart: 2800 * pitchMult, fEnd: 1100 * pitchMult, q: 4.5, vol, delay, wet: 0.18 })
+        playFMBell(g, { freq: 920 * pitchMult, ratio: 2.1, modIndex: 180, dur: 0.055, vol: vol * 0.45, delay, wet: 0.2 })
+      }
+
+      // Pentatonic major (always sounds musical & uplifting as combo rises!)
+      const PENTA = [293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7]
+
+      const SFX = {
+        stepCombo(idx) {
+          const g = getAudioGraph()
+          if (!g) return
+          const i = Math.min(PENTA.length - 1, idx)
+          const f = PENTA[i]
+          // Tactile casino chip clack + warm crystal marimba pluck
+          playChipClick(g, 0.92 + i * 0.045, 0.22)
+          playFMBell(g, { freq: f, ratio: 2.0, modIndex: 75, dur: 0.22, vol: 0.13, wet: 0.35 })
+        },
+        smash(isWild) {
+          const g = getAudioGraph()
+          if (!g) return
+          // 1. Heavy tactile slam + ceramic chip scatter
+          playSubBoom(g, { startHz: isWild ? 145 : 120, endHz: 32, dur: isWild ? 0.58 : 0.32, vol: isWild ? 0.65 : 0.45 })
+          playFilteredNoise(g, { dur: isWild ? 0.26 : 0.14, fStart: 4200, fEnd: 520, q: 1.2, vol: isWild ? 0.34 : 0.18 })
+          playChipClick(g, 1.15, 0.28)
+          // 2. Luxurious gold chime chord (FM bell)
+          const rootF = isWild ? 523.3 : 440
+          playFMBell(g, { freq: rootF, ratio: 2.756, modIndex: 220, dur: 0.55, vol: 0.18, delay: 0.015 })
+          playFMBell(g, { freq: rootF * 1.5, ratio: 2.756, modIndex: 180, dur: 0.6, vol: 0.14, delay: 0.055 })
+          if (isWild) {
+            // Cinematic brass stab + sparkling high arpeggio
+            playBrassVoice(g, { freq: 130.8, dur: 0.85, vol: 0.2, attack: 0.02, cutoff: 2100 })
+            playBrassVoice(g, { freq: 196.0, dur: 0.85, vol: 0.16, attack: 0.025, cutoff: 2200 })
+            playFMBell(g, { freq: 1046.5, ratio: 3.0, modIndex: 260, dur: 0.78, vol: 0.16, delay: 0.095 })
+            playFMBell(g, { freq: 1318.5, ratio: 2.756, modIndex: 200, dur: 0.85, vol: 0.13, delay: 0.14 })
+          }
+        },
+        coyoteSlash() {
+          const g = getAudioGraph()
+          if (!g) return
+          // 0.00s: Time-stop bass drop + reverse-like intake whoosh
+          playSubBoom(g, { startHz: 95, endHz: 28, dur: 0.35, vol: 0.6 })
+          playFilteredNoise(g, { dur: 0.18, fStart: 420, fEnd: 5200, q: 2.2, vol: 0.26 })
+          // 0.16s: Triple metallic claw slash (katana-like FM shimmer + sharp noise)
+          ;[0.15, 0.22, 0.29].forEach((d, i) => {
+            playFilteredNoise(g, { dur: 0.22, fStart: 5800 - i * 400, fEnd: 750, q: 2.8, vol: 0.34, delay: d, wet: 0.45 })
+            playFMBell(g, { freq: 1480 - i * 160, ratio: 3.73, modIndex: 720, dur: 0.42, vol: 0.13, delay: d, wet: 0.65 })
+          })
+          // 0.24s: Huge cinematic trailer BRAAM + dramatic minor brass swell during hold
+          playSubBoom(g, { startHz: 140, endHz: 30, dur: 0.9, vol: 0.72, delay: 0.23 })
+          playBrassVoice(g, { freq: 110.0, dur: 1.9, vol: 0.24, delay: 0.24, attack: 0.05, cutoff: 1700, wet: 0.55 })
+          playBrassVoice(g, { freq: 164.8, dur: 1.9, vol: 0.18, delay: 0.26, attack: 0.07, cutoff: 1900, wet: 0.55 })
+          playBrassVoice(g, { freq: 261.6, dur: 1.85, vol: 0.13, delay: 0.28, attack: 0.09, cutoff: 2200, wet: 0.6 })
+        },
+        countPing(step) {
+          const g = getAudioGraph()
+          if (!g) return
+          const f = PENTA[Math.min(PENTA.length - 1, step + 2)]
+          // Card snap + warm rising crystal chime
+          playChipClick(g, 1.0 + step * 0.08, 0.2)
+          playFMBell(g, { freq: f, ratio: 2.0, modIndex: 110, dur: 0.34, vol: 0.17, wet: 0.45 })
+          playFMBell(g, { freq: f * 2, ratio: 2.756, modIndex: 90, dur: 0.26, vol: 0.07, delay: 0.02, wet: 0.5 })
+        },
+        shatter() {
+          const g = getAudioGraph()
+          if (!g) return
+          // Glass / crystal shatter + impact thud
+          playSubBoom(g, { startHz: 150, endHz: 38, dur: 0.36, vol: 0.52 })
+          playFilteredNoise(g, { dur: 0.32, fStart: 6200, fEnd: 1400, q: 2.5, vol: 0.36, wet: 0.55 })
+          // Multiple tiny sparkling glass shards
+          ;[0, 0.03, 0.06, 0.1, 0.14].forEach((d, i) => {
+            playFMBell(g, { freq: 1900 + i * 320 + Math.random() * 200, ratio: 3.41, modIndex: 420, dur: 0.22, vol: 0.09, delay: d, wet: 0.6 })
+          })
+        },
+        boostX2() {
+          const g = getAudioGraph()
+          if (!g) return
+          // Thunder strike + massive rising orchestral power-up
+          playSubBoom(g, { startHz: 160, endHz: 32, dur: 0.72, vol: 0.68 })
+          playFilteredNoise(g, { dur: 0.48, fStart: 5000, fEnd: 280, q: 1.0, vol: 0.35, wet: 0.55 })
+          playBrassVoice(g, { freq: 146.8, dur: 1.0, vol: 0.22, attack: 0.025, cutoff: 2400 })
+          playBrassVoice(g, { freq: 220.0, dur: 1.0, vol: 0.18, attack: 0.03, cutoff: 2600 })
+          ;[587.3, 784.0, 880.0, 1174.7, 1568.0].forEach((f, i) => {
+            playFMBell(g, { freq: f, ratio: 2.756, modIndex: 220, dur: 0.55, vol: 0.14, delay: i * 0.045, wet: 0.6 })
+          })
+        },
+        heartbeat() {
+          const g = getAudioGraph()
+          if (!g) return
+          // Deep double-thump + subtle tension shimmer
+          playSubBoom(g, { startHz: 78, endHz: 34, dur: 0.22, vol: 0.58 })
+          playSubBoom(g, { startHz: 70, endHz: 30, dur: 0.28, vol: 0.48, delay: 0.2 })
+          playFilteredNoise(g, { dur: 0.45, fStart: 600, fEnd: 2400, q: 3.2, vol: 0.1, delay: 0.05, wet: 0.5 })
+        },
+        fanfare() {
+          const g = getAudioGraph()
+          if (!g) return
+          // Triumphant brass chord + golden bell flourish + confetti shimmer
+          playSubBoom(g, { startHz: 130, endHz: 42, dur: 0.55, vol: 0.55 })
+          playBrassVoice(g, { freq: 261.6, dur: 1.45, vol: 0.18, delay: 0.02, attack: 0.03, cutoff: 2400, wet: 0.55 })
+          playBrassVoice(g, { freq: 329.6, dur: 1.45, vol: 0.16, delay: 0.06, attack: 0.03, cutoff: 2600, wet: 0.55 })
+          playBrassVoice(g, { freq: 392.0, dur: 1.5, vol: 0.16, delay: 0.1, attack: 0.03, cutoff: 2800, wet: 0.55 })
+          playBrassVoice(g, { freq: 523.3, dur: 1.6, vol: 0.18, delay: 0.15, attack: 0.04, cutoff: 3200, wet: 0.6 })
+          ;[523.3, 659.3, 784.0, 1046.5, 1318.5].forEach((f, i) => {
+            playFMBell(g, { freq: f, ratio: 2.756, modIndex: 200, dur: 0.9, vol: 0.14, delay: i * 0.065, wet: 0.65 })
+          })
+          playFilteredNoise(g, { dur: 0.38, fStart: 4200, fEnd: 1800, q: 1.2, vol: 0.16, delay: 0.08, wet: 0.6 })
+        },
+      }
+
+      /* =====================================================================
+         4. PHYSICS PARTICLE BURST ENGINE (SPARKS, COINS, EMBERS, CONFETTI)
+         ===================================================================== */
+      const bgCanvas = document.getElementById('bg-canvas')
+      const bgCtx = bgCanvas.getContext('2d')
+      const burstCanvas = document.getElementById('burst-canvas')
+      const bCtx = burstCanvas.getContext('2d')
+
+      function resizeCanvases() {
+        bgCanvas.width = burstCanvas.width = stage.clientWidth
+        bgCanvas.height = burstCanvas.height = stage.clientHeight
+      }
+      new ResizeObserver(resizeCanvases).observe(stage)
+      resizeCanvases()
+
+      const ambient = Array.from({ length: 48 }, () => ({
+        x: Math.random() * 1400,
+        y: Math.random() * 900,
+        r: 1 + Math.random() * 2.2,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: -0.25 - Math.random() * 0.7,
+        a: 0.2 + Math.random() * 0.65,
+        p: Math.random() * 6.28,
+      }))
+
+      let bursts = []
+
+      function spawnBurst(x, y, count = 42, palette = 'gold', speed = 9) {
+        const palettes = {
+          gold: ['#fff9db', '#ffd15c', '#ff9e2c', '#2ee6d6'],
+          wild: ['#ffffff', '#ffdd33', '#ff385c', '#ff7b29', '#00f5ff'],
+          cyan: ['#ffffff', '#00f5ff', '#7d5cff', '#ffdd33'],
+          shatter: ['#ffffff', '#ff385c', '#ffae3d', '#94a3b8'],
+        }
+        const cols = palettes[palette] || palettes.gold
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2
+          const spd = (0.3 + Math.random() * 0.9) * speed
+          bursts.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2.2,
+            size: 2.5 + Math.random() * 5,
+            rot: Math.random() * 6.28,
+            vrot: (Math.random() - 0.5) * 0.35,
+            life: 1,
+            decay: 0.015 + Math.random() * 0.02,
+            color: cols[i % cols.length],
+            shape: Math.random() > 0.45 ? 'rect' : 'spark',
+            gravity: 0.24,
+          })
+        }
+      }
+
+      function spawnConfettiShower(count = 110) {
+        const cols = ['#ffd15c', '#00f5ff', '#ff385c', '#ffffff', '#a855f7', '#34d399']
+        for (let i = 0; i < count; i++) {
+          bursts.push({
+            x: Math.random() * burstCanvas.width,
+            y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: 2.5 + Math.random() * 5,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * 6.28,
+            vrot: (Math.random() - 0.5) * 0.25,
+            life: 1,
+            decay: 0.005 + Math.random() * 0.005,
+            color: cols[i % cols.length],
+            shape: 'rect',
+            gravity: 0.06,
+          })
+        }
+      }
+
+      function tickCanvases() {
+        // Ambient dust / embers
+        bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height)
+        const mult = 1 + heatLevel * 1.25
+        const theme = root.dataset.theme
+        for (const p of ambient) {
+          p.p += 0.025
+          p.x += (p.vx + Math.sin(p.p) * 0.35) * mult
+          p.y += p.vy * mult
+          if (p.y < -12) { p.y = bgCanvas.height + 12; p.x = Math.random() * bgCanvas.width }
+          if (p.x < -12) p.x = bgCanvas.width + 12
+          if (p.x > bgCanvas.width + 12) p.x = -12
+          let c = '255, 212, 102'
+          if (heatLevel >= 2) c = '255, 96, 46'
+          else if (theme === 'neon') c = '0, 245, 255'
+          else if (theme === 'blazing') c = '255, 152, 56'
+          bgCtx.beginPath()
+          bgCtx.arc(p.x, p.y, p.r * (1 + heatLevel * 0.18), 0, Math.PI * 2)
+          bgCtx.fillStyle = `rgba(${c},${p.a})`
+          bgCtx.fill()
+        }
+
+        // Active physical bursts
+        bCtx.clearRect(0, 0, burstCanvas.width, burstCanvas.height)
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i]
+          b.x += b.vx
+          b.y += b.vy
+          b.vy += b.gravity
+          b.vx *= 0.985
+          b.rot += b.vrot
+          b.life -= b.decay
+          if (b.life <= 0) {
+            bursts.splice(i, 1)
+            continue
+          }
+          bCtx.save()
+          bCtx.globalAlpha = Math.max(0, b.life)
+          bCtx.translate(b.x, b.y)
+          bCtx.rotate(b.rot)
+          bCtx.fillStyle = b.color
+          if (b.shape === 'rect') {
+            bCtx.fillRect(-b.size / 2, -b.size / 2, b.size, b.size * 1.5)
+          } else {
+            bCtx.beginPath()
+            bCtx.moveTo(0, -b.size)
+            bCtx.lineTo(b.size * 0.4, 0)
+            bCtx.lineTo(0, b.size)
+            bCtx.lineTo(-b.size * 0.4, 0)
+            bCtx.closePath()
+            bCtx.fill()
+          }
+          bCtx.restore()
+        }
+        requestAnimationFrame(tickCanvases)
+      }
+      tickCanvases()
+
+      /* =====================================================================
+         5. RENDER SEATS + 3D CARD HOVER TILT
+         ===================================================================== */
+      function cardHTML(p, revealSelf = false) {
+        return `
+          <div class="card-wrap">
+            <div class="g-card ${p.isSelf && !revealSelf ? 'self-back' : ''}" data-tilt>
+              <div class="c-face c-front k-${p.kind}">
+                <div class="c-holo"></div>
+                <span class="c-corner tl">${p.card}</span>
+                <span class="c-val">${p.card}</span>
+                <span class="c-corner br">${p.card}</span>
+              </div>
+              <div class="c-face c-back">
+                <div class="c-back-grid"></div>
+                <span class="c-back-q">?</span>
+              </div>
+            </div>
+          </div>
+        `
+      }
+
+      function renderSeats() {
+        const layer = document.getElementById('seats-layer')
+        const mStrip = document.getElementById('m-strip')
+        layer.innerHTML = ''
+        mStrip.innerHTML = ''
+        PLAYERS.forEach((p) => {
+          const s = document.createElement('div')
+          s.className = `seat ${p.isTurn ? 'is-turn' : ''} ${p.isSelf ? 'is-self' : ''}`
+          s.style.setProperty('--x', p.x)
+          s.style.setProperty('--y', p.y)
+          s.innerHTML = `
+            <div class="seat-plate">
+              <div class="av-ring"><img data-asset="${p.av}" alt="" /></div>
+              <div>
+                <div class="seat-name">${p.name}</div>
+                <div class="gems">
+                  ${Array.from({ length: 3 }, (_, i) => `<span class="gem ${i >= p.lives ? 'lost' : ''}"></span>`).join('')}
+                </div>
+              </div>
+            </div>
+            ${cardHTML(p, false)}
+            <div class="seat-tag ${p.isTurn ? 'turn' : ''}">
+              ${p.isTurn ? `手番 · ${p.bid}` : p.bid != null ? `宣言 ${p.bid}` : '待機'}
+            </div>
+          `
+          layer.appendChild(s)
+
+          const ms = document.createElement('div')
+          ms.className = 'm-seat'
+          ms.innerHTML = `
+            <div class="av-ring" style="width:30px;height:30px;"><img data-asset="${p.av}" alt="" /></div>
+            <div style="font-size:10px;font-weight:800;">${p.name}</div>
+            ${cardHTML(p, false)}
+          `
+          mStrip.appendChild(ms)
+        })
+
+        document.querySelectorAll('#seats-layer img[data-asset], #m-strip img[data-asset]').forEach((img) =>
+          bindAsset(img, img.dataset.asset)
+        )
+
+        // Balatro-style 3D card tilt on pointer move
+        document.querySelectorAll('[data-tilt]').forEach((card) => {
+          card.addEventListener('mousemove', (e) => {
+            const r = card.getBoundingClientRect()
+            const dx = (e.clientX - r.left) / r.width - 0.5
+            const dy = (e.clientY - r.top) / r.height - 0.5
+            card.style.setProperty('--ry', `${dx * 28}deg`)
+            card.style.setProperty('--rx', `${-dy * 24}deg`)
+          })
+          card.addEventListener('mouseleave', () => {
+            card.style.setProperty('--ry', '0deg')
+            card.style.setProperty('--rx', '0deg')
+          })
+        })
+      }
+      renderSeats()
+
+      /* =====================================================================
+         6. CORE DOPAMINE FX TRIGGERS
+         ===================================================================== */
+      function flashScreen(kind = 'gold') {
+        const el = document.getElementById('screen-flash')
+        el.className = 'screen-flash'
+        void el.offsetWidth
+        el.classList.add(kind)
+      }
+
+      function cameraHit(heavy = false, invertMs = 0) {
+        if (invertMs > 0) {
+          stage.classList.add('hitstop-invert')
+          setTimeout(() => stage.classList.remove('hitstop-invert'), invertMs)
+        }
+        stage.classList.remove('cam-punch', 'cam-smash')
+        void stage.offsetWidth
+        stage.classList.add(heavy ? 'cam-smash' : 'cam-punch')
+      }
+
+      function showStamp(sub, main) {
+        const el = document.getElementById('stamp-callout')
+        document.getElementById('stamp-sub').textContent = sub
+        document.getElementById('stamp-main').textContent = main
+        el.classList.remove('go')
+        void el.offsetWidth
+        el.classList.add('go')
+      }
+
+      function setHeat(lvl) {
+        heatLevel = lvl % 4
+        root.dataset.heat = String(heatLevel)
+        document.getElementById('heat-val').textContent = heatLevel
+        const tags = ['COOL', 'HEAT', 'BLAZING!!', 'OVERDRIVE!!']
+        document.getElementById('heat-tag').textContent = tags[heatLevel]
+        for (let i = 1; i <= 3; i++) {
+          const pip = document.getElementById('hp' + i)
+          pip.className = 'heat-pip' + (i <= heatLevel ? ` on-${heatLevel}` : '')
+        }
+      }
+      setHeat(1)
+
+      function getCenterCoords() {
+        const orb = document.getElementById('core-orb').getBoundingClientRect()
+        const st = stage.getBoundingClientRect()
+        return {
+          x: orb.left - st.left + orb.width / 2,
+          y: orb.top - st.top + orb.height / 2,
+        }
+      }
+
+      function syncDraft() {
+        const dial = document.getElementById('dial-val')
+        dial.textContent = draftBid
+        dial.classList.remove('kick')
+        void dial.offsetWidth
+        dial.classList.add('kick')
+        document.getElementById('declare-lbl').textContent = `${draftBid} を宣言！`
+      }
+
+      function stepDraft(delta, ev) {
+        draftBid = Math.max(currentBid + 1, draftBid + delta)
+        syncDraft()
+        SFX.stepCombo(stepStreak)
+        stepStreak = Math.min(10, stepStreak + 1)
+        clearTimeout(stepStreakTimer)
+        stepStreakTimer = setTimeout(() => { stepStreak = 0 }, 900)
+
+        // Micro-sparks at clicked button!
+        if (ev && ev.currentTarget) {
+          const r = ev.currentTarget.getBoundingClientRect()
+          const st = stage.getBoundingClientRect()
+          spawnBurst(r.left - st.left + r.width / 2, r.top - st.top + r.height / 2, 10, 'gold', 5)
+        }
+      }
+
+      document.getElementById('btn-m1').addEventListener('click', (e) => stepDraft(-1, e))
+      document.getElementById('btn-p1').addEventListener('click', (e) => stepDraft(1, e))
+      document.getElementById('btn-q1').addEventListener('click', (e) => stepDraft(1, e))
+      document.getElementById('btn-q5').addEventListener('click', (e) => stepDraft(5, e))
+
+      function fireBidSmash(delta, forceWild = false) {
+        const nextVal = currentBid + delta
+        const isWild = forceWild || delta >= 10
+        currentBid = nextVal
+        draftBid = currentBid + 1
+        rallyCount += 1
+        syncDraft()
+
+        // Hitstop + Flash + Camera Punch
+        cameraHit(isWild, isWild ? 75 : 0)
+        flashScreen(isWild ? 'crimson' : 'gold')
+        SFX.smash(isWild)
+
+        const { x, y } = getCenterCoords()
+        spawnBurst(x, y, isWild ? 85 : 42, isWild ? 'wild' : 'gold', isWild ? 13 : 8.5)
+
+        // Medallion slam + number boing + shockwave
+        const orb = document.getElementById('core-orb')
+        const num = document.getElementById('core-num')
+        const wave = document.getElementById('shockwave')
+        orb.classList.remove('slam')
+        num.classList.remove('pop')
+        wave.classList.remove('go', 'wild')
+        void orb.offsetWidth
+        num.textContent = String(nextVal)
+        orb.classList.add('slam')
+        num.classList.add('pop')
+        wave.classList.add(isWild ? 'wild' : 'go')
+
+        // Floating +delta
+        const fd = document.createElement('div')
+        fd.className = 'float-delta'
+        fd.textContent = `+${delta}`
+        document.getElementById('bid-core').appendChild(fd)
+        setTimeout(() => fd.remove(), 920)
+
+        // Rally bump
+        const rb = document.getElementById('rally-badge')
+        rb.textContent = `RALLY ×${rallyCount} 🔥`
+        rb.classList.remove('bump')
+        void rb.offsetWidth
+        rb.classList.add('bump')
+
+        // Rotate spotlight
+        document.getElementById('spotlight').style.setProperty('--spot-deg', `${(rallyCount * 58) % 360}deg`)
+
+        if (isWild) {
+          showStamp('BOLD DECLARATION', `WILD CALL +${delta}!!`)
+          setHeat(Math.min(3, heatLevel + 1))
+        } else if (delta >= 5) {
+          showStamp('GREAT JUMP', `BIG RAISE +${delta}!`)
+        }
+
+        // Log
+        const row = document.createElement('div')
+        row.className = 'log-row'
+        row.innerHTML = `<img data-asset="avatars/coyote.webp" alt="" /><div><b>あなた</b> が <b>${nextVal}</b> を宣言${isWild ? ' 🔥' : ''}</div>`
+        bindAsset(row.querySelector('img'), 'avatars/coyote.webp')
+        document.getElementById('log-box').prepend(row)
+      }
+
+      document.getElementById('btn-declare').addEventListener('click', () => {
+        fireBidSmash(Math.max(1, draftBid - currentBid), draftBid - currentBid >= 10)
+      })
+      document.getElementById('fx-bid').addEventListener('click', () => fireBidSmash(3, false))
+      document.getElementById('fx-wild').addEventListener('click', () => fireBidSmash(12, true))
+      document.getElementById('fx-heat').addEventListener('click', () => {
+        setHeat(heatLevel + 1)
+        SFX.stepCombo(heatLevel * 2)
+        const { x, y } = getCenterCoords()
+        spawnBurst(x, y, 24, heatLevel >= 2 ? 'wild' : 'gold', 7)
+      })
+
+      // Lightning Double Skill FX
+      document.getElementById('fx-skill').addEventListener('click', () => {
+        cameraHit(true, 65)
+        flashScreen('cyan')
+        SFX.boostX2()
+        const svg = document.getElementById('svg-fx')
+        svg.innerHTML = `
+          <polyline points="510,0 475,110 535,190 480,295 505,340"
+            fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"
+            style="filter:drop-shadow(0 0 18px #00f5ff)">
+            <animate attributeName="opacity" from="1" to="0" dur="0.55s" fill="freeze"/>
+          </polyline>
+        `
+        const { x, y } = getCenterCoords()
+        spawnBurst(x, y, 65, 'cyan', 11)
+        showStamp('HIGH STAKES SKILL', '⚡ ダブル発動 — 次の決着 ライフ -2!!')
+      })
+
+      /* =====================================================================
+         7. THE CLIMAX: COYOTE SLASH → BALATRO-STYLE LIVE SCORING SHOWDOWN
+         ===================================================================== */
+      let showdownTimers = []
+      function clearShowdownTimers() {
+        showdownTimers.forEach((t) => clearTimeout(t))
+        showdownTimers = []
+      }
+
+      let activeCoyoteBid = 55
+      let coyoteCutinActive = false
+
+      function proceedToLiveScoring() {
+        if (!coyoteCutinActive) return
+        coyoteCutinActive = false
+        clearShowdownTimers()
+        document.getElementById('coyote-cutin').classList.remove('active')
+        startLiveScoring(activeCoyoteBid)
+      }
+
+      document.getElementById('coyote-cutin').addEventListener('click', proceedToLiveScoring)
+
+      function runCoyoteShowdown() {
+        clearShowdownTimers()
+        const bidTarget = Math.max(currentBid, 55)
+        activeCoyoteBid = bidTarget
+        coyoteCutinActive = true
+        document.getElementById('coyote-num-ref').textContent = String(bidTarget)
+        document.getElementById('sd-bid').textContent = String(bidTarget)
+
+        // Step 1: Freeze & Invert Hitstop → 3-Claw Slash Cut-in (2.5s full presence)
+        cameraHit(true, 130)
+        flashScreen('crimson')
+        SFX.coyoteSlash()
+        const cutin = document.getElementById('coyote-cutin')
+        cutin.classList.remove('active')
+        void cutin.offsetWidth
+        cutin.classList.add('active')
+
+        // Secondary spark burst right when the band slams in
+        showdownTimers.push(
+          setTimeout(() => {
+            cameraHit(true)
+            const { x, y } = getCenterCoords()
+            spawnBurst(x, y, 75, 'wild', 14)
+          }, 260)
+        )
+
+        // Step 2: Hold long enough to savor "COYOTE!!", then launch Balatro-style scoring
+        showdownTimers.push(setTimeout(proceedToLiveScoring, 2550))
+      }
+
+      function startLiveScoring(bidTarget) {
+        const overlay = document.getElementById('showdown-overlay')
+        const cardsWrap = document.getElementById('sd-cards')
+        const liveNum = document.getElementById('sd-total')
+        const liveBox = document.getElementById('sd-live-box')
+        const evLine = document.getElementById('sd-event-line')
+        const verdict = document.getElementById('sd-verdict')
+
+        overlay.classList.add('active')
+        verdict.classList.remove('show')
+        liveBox.className = 'sd-box live'
+        liveNum.textContent = '0'
+        evLine.className = 'sd-event-line'
+        evLine.textContent = '全プレイヤーの札をカウント開始…！'
+
+        // Order: normal cards → MAX→0 → own ? card → ×2 boost!
+        const sequence = [
+          { ...PLAYERS[0], stepType: 'add' },   // owl -2
+          { ...PLAYERS[1], stepType: 'add' },   // kit +5
+          { ...PLAYERS[2], stepType: 'add' },   // raccoon +10
+          { ...PLAYERS[7], stepType: 'add' },   // fox +14
+          { ...PLAYERS[4], stepType: 'add' },   // falcon +16 (current max!)
+          { ...PLAYERS[6], stepType: 'max0' },  // deer M→0 -> shatters falcon +16!
+          { ...PLAYERS[5], stepType: 'self' },  // self ? -> dramatic open +4!
+          { ...PLAYERS[3], stepType: 'x2' },    // wolf ×2 -> doubles total!
+        ]
+
+        cardsWrap.innerHTML = ''
+        sequence.forEach((p, idx) => {
+          const slot = document.createElement('div')
+          slot.className = 'sd-card-slot'
+          slot.id = `sd-slot-${idx}`
+          slot.innerHTML = `
+            <div style="font-size:11px;font-weight:800;color:${p.isSelf ? '#7efbf0' : 'var(--text-dim)'};">
+              ${p.isSelf ? '★ あなた' : p.name}
+            </div>
+            ${cardHTML(p, !p.isSelf)}
+          `
+          cardsWrap.appendChild(slot)
+        })
+
+        let runningTotal = 0
+        let t = 320
+
+        function bumpTotal(val, heatClass = '') {
+          liveNum.textContent = String(val)
+          liveNum.classList.remove('jump')
+          void liveNum.offsetWidth
+          liveNum.classList.add('jump')
+          if (heatClass) liveBox.classList.add(heatClass)
+        }
+
+        sequence.forEach((p, idx) => {
+          showdownTimers.push(
+            setTimeout(() => {
+              // Remove previous active highlight
+              document.querySelectorAll('.sd-card-slot.active-pop').forEach((el) => {
+                el.classList.remove('active-pop')
+                el.classList.add('counted')
+              })
+              const slot = document.getElementById(`sd-slot-${idx}`)
+              slot.classList.add('active-pop')
+              const rect = slot.getBoundingClientRect()
+              const st = stage.getBoundingClientRect()
+              const cx = rect.left - st.left + rect.width / 2
+              const cy = rect.top - st.top + rect.height / 2
+
+              if (p.stepType === 'add') {
+                runningTotal += p.val
+                bumpTotal(runningTotal)
+                SFX.countPing(idx)
+                spawnBurst(cx, cy, 18, p.val < 0 ? 'shatter' : 'gold', 6.5)
+                evLine.className = 'sd-event-line'
+                evLine.textContent = `${p.name} の札 【 ${p.card} 】 → 合計 ${runningTotal}`
+              } else if (p.stepType === 'max0') {
+                // SHATTER the max card (+16 at index 4)!
+                SFX.shatter()
+                cameraHit(false, 55)
+                flashScreen('crimson')
+                const maxSlot = document.getElementById('sd-slot-4')
+                maxSlot.classList.add('shattered')
+                const mr = maxSlot.getBoundingClientRect()
+                spawnBurst(mr.left - st.left + mr.width / 2, mr.top - st.top + mr.height / 2, 48, 'shatter', 10)
+                runningTotal -= 16
+                bumpTotal(runningTotal)
+                evLine.className = 'sd-event-line special'
+                evLine.textContent = `💥 特殊札【MAX→0】発動！ 最大値 +16 を粉砕 → 合計 ${runningTotal}！`
+              } else if (p.stepType === 'self') {
+                // Heartbeat suspense → Flip self card!
+                SFX.heartbeat()
+                evLine.className = 'sd-event-line special'
+                evLine.textContent = `🥁 あなたの額の札「？」をオープン…!!`
+                showdownTimers.push(
+                  setTimeout(() => {
+                    const gCard = slot.querySelector('.g-card')
+                    gCard.classList.add('flip-open')
+                    SFX.smash(false)
+                    flashScreen('gold')
+                    cameraHit(false)
+                    spawnBurst(cx, cy, 55, 'gold', 10)
+                    runningTotal += p.val
+                    bumpTotal(runningTotal, 'blazing')
+                    evLine.textContent = `✨ あなたの札は 【 +4 】!! → 合計 ${runningTotal}！`
+                  }, 520)
+                )
+              } else if (p.stepType === 'x2') {
+                // ×2 BOOST EXPLOSION!!
+                SFX.boostX2()
+                cameraHit(true, 85)
+                flashScreen('cyan')
+                spawnBurst(cx, cy, 75, 'cyan', 12)
+                const { x: bx, y: by } = {
+                  x: liveBox.getBoundingClientRect().left - st.left + liveBox.offsetWidth / 2,
+                  y: liveBox.getBoundingClientRect().top - st.top + liveBox.offsetHeight / 2,
+                }
+                spawnBurst(bx, by, 70, 'wild', 12)
+                runningTotal *= 2
+                bumpTotal(runningTotal, 'over')
+                evLine.className = 'sd-event-line special'
+                evLine.textContent = `⚡ 特殊札【 ×2 】炸裂!! 合計が一気に 2倍 → ${runningTotal}!!`
+              }
+            }, t)
+          )
+          // Dynamic pacing: fast tempo on normal cards, dramatic pause on specials!
+          t += p.stepType === 'add' ? 380 : p.stepType === 'self' ? 1150 : 900
+        })
+
+        // Final Climax Explosion
+        showdownTimers.push(
+          setTimeout(() => {
+            document.querySelectorAll('.sd-card-slot.active-pop').forEach((el) => {
+              el.classList.remove('active-pop')
+              el.classList.add('counted')
+            })
+            cameraHit(true)
+            flashScreen('gold')
+            SFX.fanfare()
+            spawnConfettiShower(130)
+            const win = runningTotal >= bidTarget
+            document.getElementById('sd-verdict-title').textContent = win
+              ? `🏆 宣言側の大逆転勝利!! (${runningTotal} ≥ ${bidTarget})`
+              : `🎯 コヨーテ大成功!! (${runningTotal} < ${bidTarget})`
+            verdict.classList.add('show')
+          }, t + 260)
+        )
+      }
+
+      document.getElementById('fx-coyote').addEventListener('click', runCoyoteShowdown)
+      document.getElementById('btn-coyote').addEventListener('click', runCoyoteShowdown)
+      document.getElementById('btn-sd-replay').addEventListener('click', runCoyoteShowdown)
+      document.getElementById('btn-sd-close').addEventListener('click', () => {
+        clearShowdownTimers()
+        document.getElementById('showdown-overlay').classList.remove('active')
+      })
+
+      /* =====================================================================
+         8. THEME / DEVICE / SFX SWITCHERS
+         ===================================================================== */
+      document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          root.dataset.theme = btn.dataset.themeBtn
+          document.querySelectorAll('[data-theme-btn]').forEach((b) => b.classList.toggle('active', b === btn))
+          SFX.stepCombo(3)
+        })
+      })
+
+      document.querySelectorAll('[data-device-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          root.dataset.device = btn.dataset.deviceBtn
+          document.querySelectorAll('[data-device-btn]').forEach((b) => b.classList.toggle('active', b === btn))
+          SFX.stepCombo(2)
+        })
+      })
+
+      document.getElementById('fx-sfx').addEventListener('click', (e) => {
+        sfxOn = !sfxOn
+        e.currentTarget.textContent = sfxOn ? '🔊 音 ON' : '🔇 音 OFF'
+        e.currentTarget.classList.toggle('active', sfxOn)
+        if (sfxOn) SFX.stepCombo(5)
+      })
+    </script>
+  </body>
+</html>

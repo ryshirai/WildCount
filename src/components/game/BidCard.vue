@@ -104,12 +104,46 @@ const popStyle = ref<Record<string, string>>({
 
 /** Sticky open from click/tap (vs hover-only). */
 const stickyOpen = ref(false)
+/** Fine-pointer 3D tilt state (PC hover only; disabled on touch / reduced-motion). */
+const tiltStyle = ref<Record<string, string>>({})
 
 function prefersHover(): boolean {
   try {
     return window.matchMedia('(hover: hover) and (pointer: fine)').matches
   } catch {
     return false
+  }
+}
+
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
+
+function onPointerMove(e: PointerEvent) {
+  if (!prefersHover() || prefersReducedMotion()) return
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+  const nx = (e.clientX - rect.left) / rect.width - 0.5
+  const ny = (e.clientY - rect.top) / rect.height - 0.5
+  const ry = (nx * 22).toFixed(1)
+  const rx = (-ny * 18).toFixed(1)
+  const hx = (nx * 90).toFixed(1)
+  tiltStyle.value = {
+    '--card-rx': `${rx}deg`,
+    '--card-ry': `${ry}deg`,
+    '--card-holo-x': `${hx}%`,
+  }
+}
+
+function resetTilt() {
+  if (Object.keys(tiltStyle.value).length > 0) {
+    tiltStyle.value = {}
   }
 }
 
@@ -199,6 +233,7 @@ function onPointerEnter() {
 }
 
 function onPointerLeave() {
+  resetTilt()
   if (!canDescribe.value) return
   if (!prefersHover()) return
   if (stickyOpen.value) return
@@ -258,6 +293,14 @@ onUnmounted(() => {
   window.removeEventListener('resize', onScrollOrResize)
 })
 
+/** Corner mini-index for non-compact physical card detail. */
+const cornerLabel = computed(() => {
+  if (props.compact || isMystery.value) return null
+  if (faceVariant.value === 'max0') return 'M0'
+  if (faceVariant.value === 'zeromix') return '0*'
+  return displayText.value
+})
+
 const ariaLabel = computed(() => {
   if (isMystery.value) {
     return props.selfHand ? '自分の札（非公開）' : '非公開'
@@ -296,18 +339,36 @@ const ariaLabel = computed(() => {
       :aria-label="ariaLabel"
       :aria-expanded="canDescribe ? open : undefined"
       :aria-haspopup="canDescribe ? 'dialog' : undefined"
+      :style="tiltStyle"
       @pointerenter="onPointerEnter"
+      @pointermove="onPointerMove"
       @pointerleave="onPointerLeave"
       @click="onActivate"
       @keydown.enter="onActivate"
       @keydown.space="onActivate"
     >
-      <!-- Decorative corner ticks -->
-      <span class="card-tile__pip card-tile__pip--tl" aria-hidden="true" />
-      <span class="card-tile__pip card-tile__pip--br" aria-hidden="true" />
+      <!-- Inner casino filigree border -->
+      <span class="card-tile__frame" aria-hidden="true" />
 
-      <!-- Soft sheen -->
+      <!-- Corner indices (desktop / standard cards) -->
+      <template v-if="cornerLabel">
+        <span class="card-tile__corner card-tile__corner--tl font-num" aria-hidden="true">
+          {{ cornerLabel }}
+        </span>
+        <span class="card-tile__corner card-tile__corner--br font-num" aria-hidden="true">
+          {{ cornerLabel }}
+        </span>
+      </template>
+
+      <!-- Decorative corner ticks (fallback on compact / mystery) -->
+      <template v-else>
+        <span class="card-tile__pip card-tile__pip--tl" aria-hidden="true" />
+        <span class="card-tile__pip card-tile__pip--br" aria-hidden="true" />
+      </template>
+
+      <!-- Soft sheen + rainbow holographic reflection -->
       <span class="card-tile__sheen" aria-hidden="true" />
+      <span class="card-tile__holo" aria-hidden="true" />
 
       <!-- Card-back pattern (own forehead only) -->
       <span
@@ -317,7 +378,7 @@ const ariaLabel = computed(() => {
       />
 
       <template v-if="faceVariant === 'mystery'">
-        <span class="card-tile__hero font-display">?</span>
+        <span class="card-tile__hero font-num">?</span>
         <span
           v-if="selfHand"
           class="card-tile__badge card-tile__badge--hidden"
@@ -326,12 +387,12 @@ const ariaLabel = computed(() => {
       </template>
 
       <template v-else-if="faceVariant === 'double'">
-        <span class="card-tile__hero font-display">×2</span>
+        <span class="card-tile__hero font-num">×2</span>
         <span class="card-tile__badge" aria-hidden="true">DBL</span>
       </template>
 
       <template v-else-if="isStackedMax">
-        <span class="card-tile__stack font-display">
+        <span class="card-tile__stack font-num">
           <span class="card-tile__stack-top">MAX</span>
           <span class="card-tile__stack-bot">→0</span>
         </span>
@@ -357,12 +418,12 @@ const ariaLabel = computed(() => {
           />
           <path d="M11.5 25.8 L7.8 21.5 L13.5 20.8 Z" fill="currentColor" opacity="0.55" />
         </svg>
-        <span class="card-tile__hero font-display tabular-nums">0</span>
+        <span class="card-tile__hero font-num tabular-nums">0</span>
         <span class="card-tile__badge card-tile__badge--mix" aria-hidden="true">山IN</span>
       </template>
 
       <template v-else>
-        <span class="card-tile__hero font-display tabular-nums">
+        <span class="card-tile__hero font-num tabular-nums">
           {{ displayText }}
         </span>
       </template>
@@ -389,6 +450,7 @@ const ariaLabel = computed(() => {
   display: inline-flex;
   vertical-align: bottom;
   position: relative;
+  perspective: 640px;
 }
 
 .card-tile-wrap--interactive .card-tile {

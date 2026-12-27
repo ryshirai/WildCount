@@ -104,14 +104,14 @@ watch(
         v-for="player in players"
         :key="player.id"
         :ref="(el) => setSeatEl(player.id, el)"
-        class="seat-unit flex shrink-0 flex-col items-center px-0.5 py-0.5 transition"
+        class="seat-unit mobile-seat-card flex shrink-0 flex-col items-center px-1 py-1 transition"
         :class="[
-          player.handCount >= 2 ? 'w-[5.25rem]' : 'w-[4.75rem]',
+          player.handCount >= 2 ? 'w-[5.35rem]' : 'w-[4.85rem]',
           player.isCurrentTurn
-            ? 'seat-unit--turn scale-105'
+            ? 'seat-unit--turn mobile-seat-card--turn scale-105'
             : player.isSelf
-              ? 'seat-unit--self'
-              : 'seat-unit--idle opacity-75',
+              ? 'seat-unit--self mobile-seat-card--self'
+              : 'seat-unit--idle opacity-80',
           player.lives <= 0 ? 'opacity-40 grayscale' : '',
         ]"
       >

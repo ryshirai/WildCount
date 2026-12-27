@@ -81,7 +81,7 @@ onUnmounted(() => {
     <div class="flex items-center gap-3 sm:gap-4">
       <button
         type="button"
-        class="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-teal-soft/60 bg-night-900/80 shadow-[0_0_14px_rgba(42,138,138,0.28)] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50 sm:h-[4.5rem] sm:w-[4.5rem] lg:h-20 lg:w-20"
+        class="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-[#42f5e6]/65 bg-night-900/80 shadow-[0_0_18px_rgba(46,230,214,0.32),0_4px_12px_rgba(0,0,0,0.45)] transition hover:scale-[1.03] hover:border-[#78fff4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50 sm:h-[4.5rem] sm:w-[4.5rem] lg:h-20 lg:w-20"
         :disabled="disabled"
         :aria-label="`${selected.name} — アイコンを変更`"
         @click="openPicker"

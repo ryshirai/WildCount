@@ -51,6 +51,24 @@ const resolvedTitle = computed(() => {
   })
 })
 
+const eyebrow = computed(() => {
+  if (props.intensity === 'open' || props.delta == null) return 'OPENING CALL'
+  switch (props.tier) {
+    case 'wild':
+      return 'BOLD DECLARATION'
+    case 'big':
+      return 'GREAT JUMP'
+    case 'nice':
+      return 'NICE RAISE'
+    default:
+      return 'RAISE CALL'
+  }
+})
+
+const showSpeedlines = computed(
+  () => props.tier === 'wild' || props.tier === 'big' || props.doubleRaise,
+)
+
 const line = computed(() => {
   if (props.delta != null && props.delta > 0) {
     return `+${props.delta}`
@@ -120,13 +138,17 @@ onUnmounted(() => {
     @click="beginOut"
   >
     <div class="bid-cutin__scrim" aria-hidden="true" />
+    <div v-if="showSpeedlines" class="bid-cutin__speedlines" aria-hidden="true" />
     <div class="bid-cutin__slash" aria-hidden="true" />
     <div class="bid-cutin__card">
+      <p class="bid-cutin__eyebrow font-num">{{ eyebrow }}</p>
       <p v-if="actorName" class="bid-cutin__actor">{{ actorName }}</p>
       <p class="bid-cutin__title">{{ resolvedTitle }}</p>
-      <p class="bid-cutin__value font-display tabular-nums">{{ bidValue }}</p>
-      <p v-if="line" class="bid-cutin__delta font-display">{{ line }}</p>
-      <p v-if="doubleRaise" class="bid-cutin__mod">×2 RAISE</p>
+      <div class="bid-cutin__num-row">
+        <p class="bid-cutin__value font-num tabular-nums">{{ bidValue }}</p>
+        <p v-if="line" class="bid-cutin__delta font-num">{{ line }}</p>
+      </div>
+      <p v-if="doubleRaise" class="bid-cutin__mod font-num">×2 RAISE</p>
     </div>
   </div>
 </template>

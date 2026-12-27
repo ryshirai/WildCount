@@ -9,6 +9,7 @@
 import { computed, ref, watch } from 'vue'
 import { pitchForBidLand, playSfx } from '@/audio'
 import { playHaptic } from '@/haptics'
+import { emitCameraImpact, emitParticleBurst } from '@/utils/fxBus'
 import FxSparkleBurst from '@/components/common/FxSparkleBurst.vue'
 import type { RaiseIntensity } from '@/utils/resultDrama'
 import {
@@ -48,6 +49,7 @@ const props = withDefaults(
   },
 )
 
+const orbRef = ref<HTMLElement | null>(null)
 const popKey = ref(0)
 const popClass = ref('')
 const floatDeltas = ref<{ id: number; text: string; sign: 'up' | 'down' }[]>([])
@@ -72,6 +74,20 @@ let prevBid: number | null | undefined = undefined
 
 const heat = computed((): HeatLevel => props.heat ?? 'none')
 const heatLabel = computed(() => heatStageLabel(heat.value))
+const heatRank = computed(() => {
+  switch (heat.value) {
+    case 'warm':
+      return 1
+    case 'heating':
+      return 2
+    case 'danger':
+      return 3
+    case 'wild':
+      return 4
+    default:
+      return 0
+  }
+})
 const showRallyBadge = computed(
   () => shouldShowRally(props.bidCount ?? 0) && (props.bidCount ?? 0) >= 2,
 )
@@ -148,11 +164,48 @@ function fireDeclareBurst(value: number, raise: RaiseClassification) {
   })
   const gain =
     raise.tier === 'wild' ? 1 : raise.tier === 'big' ? 0.92 : raise.tier === 'nice' ? 0.85 : 0.72
-  playSfx('bid_land', { pitch, gain })
+  if (raise.tier === 'wild') {
+    playSfx('bid_wild', { pitch: Math.min(1.35, pitch), gain: 1 })
+  } else {
+    playSfx('bid_land', { pitch, gain })
+  }
   // D4: haptic only on WILD CALL (limited wiring; not every bid land)
   if (raise.tier === 'wild') {
     playHaptic('wild_call')
   }
+
+  // Phase V2: physical spark explosion at medallion orb + camera zoom punch / WILD hitstop
+  const rect = orbRef.value?.getBoundingClientRect()
+  const cx = rect ? rect.left + rect.width / 2 : window.innerWidth * 0.5
+  const cy = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.44
+  const isWild = raise.tier === 'wild'
+  const isBig = raise.tier === 'big' || raise.doubleRaise
+  const isNiceOrOpen = raise.tier === 'nice' || intensity === 'open'
+
+  emitParticleBurst({
+    x: cx,
+    y: cy,
+    count: isWild ? 82 : isBig ? 54 : isNiceOrOpen ? 36 : 24,
+    palette: isWild ? 'wild' : raise.doubleRaise ? 'cyan' : 'gold',
+    speed: isWild ? 12.5 : isBig ? 9.5 : 7.2,
+    gravity: 0.22,
+  })
+
+  if (isWild) {
+    emitCameraImpact({
+      intensity: 'smash',
+      flash: 'crimson',
+      hitstopMs: 65,
+    })
+  } else if (isBig || isNiceOrOpen) {
+    emitCameraImpact({
+      intensity: 'punch',
+      flash: raise.doubleRaise ? 'cyan' : 'gold',
+    })
+  } else {
+    emitCameraImpact({ intensity: 'punch' })
+  }
+
   const hold =
     raise.tier === 'wild'
       ? 1300
@@ -200,8 +253,8 @@ const display = computed(() =>
  */
 const numSizeClass = computed(() =>
   props.compact
-    ? 'text-5xl sm:text-5xl lg:text-[2.75rem]'
-    : 'text-6xl sm:text-7xl xl:text-8xl',
+    ? 'text-[2.85rem] sm:text-[3rem] lg:text-[2.75rem]'
+    : 'text-[3.5rem] sm:text-[4rem] xl:text-[4.5rem]',
 )
 
 /** Natural Japanese status under the bid number */
@@ -229,10 +282,10 @@ const sparkleDensity = computed(() => {
     class="relative flex flex-col items-center text-center"
     :class="heat !== 'none' ? `bid-heat bid-heat--${heat}` : ''"
   >
-    <!-- HEAT stage chip (persistent while elevated) -->
+    <!-- HEAT pip meter + stage label (persistent while elevated) -->
     <div
       v-if="heatLabel"
-      class="bid-heat-chip pointer-events-none mb-0.5"
+      class="bid-heat-chip bid-heat-meter pointer-events-none mb-1"
       :class="[
         compact ? 'text-[9px]' : 'text-[10px] sm:text-[11px]',
         `bid-heat-chip--${heat}`,
@@ -240,20 +293,28 @@ const sparkleDensity = computed(() => {
       role="status"
       :aria-label="`卓の盛り上がり ${heatLabel}`"
     >
-      {{ heatLabel }}
+      <span class="bid-heat-pips" aria-hidden="true">
+        <span
+          v-for="idx in 4"
+          :key="idx"
+          class="bid-heat-pip"
+          :class="idx <= heatRank ? `bid-heat-pip--on-${heat}` : ''"
+        />
+      </span>
+      <span class="bid-heat-meter__label">{{ heatLabel }}</span>
     </div>
 
-    <!-- Frame content only: turn (optional) + label + number + turns hint -->
+    <!-- Frame content only: turn (optional) + core medallion + turns hint -->
     <div class="relative flex w-full flex-col items-center">
       <!-- SP / compact: whose turn above the bid (name only — seats already mark turn) -->
       <div
         v-if="turnCaption"
-        class="mb-1 flex max-w-full items-center justify-center gap-1.5 rounded-full border px-2.5 py-0.5"
+        class="mb-1.5 flex max-w-full items-center justify-center gap-1.5 rounded-full border px-2.5 py-0.5"
         :class="[
           compact ? 'text-[11px]' : 'text-xs',
           isSelfTurn
-            ? 'border-gold-400/55 bg-gold-400/20 font-bold text-gold-50 shadow-[0_0_12px_rgba(201,168,76,0.35)]'
-            : 'border-gold-400/25 bg-night-800/80 font-semibold text-sand',
+            ? 'border-gold-300/70 bg-gold-400/20 font-bold text-gold-50 shadow-[0_0_14px_rgba(255,209,92,0.4)]'
+            : 'border-gold-400/25 bg-night-900/85 font-semibold text-sand',
         ]"
         role="status"
         :aria-label="isSelfTurn ? 'あなたの手番' : `${turnCaption}の手番`"
@@ -266,153 +327,159 @@ const sparkleDensity = computed(() => {
         <span class="min-w-0 truncate">{{ turnCaption }}</span>
       </div>
 
-      <p
-        class="font-medium tracking-[0.18em] text-gold-200/90"
-        :class="compact ? 'text-[11px]' : 'text-sm sm:text-base'"
-      >
-        現在の宣言
-      </p>
-
-      <!-- Fixed stage: min size so transform FX don't reflow the table -->
+      <!-- Luxury forged casino core medallion with HEAT blazing aura -->
       <div
-        class="relative mt-1 flex items-center justify-center sm:mt-1.5"
-        :class="
-          compact
-            ? 'min-h-[3.25rem] min-w-[5rem] sm:min-h-[3.5rem]'
-            : 'min-h-[4.75rem] min-w-[7rem] sm:min-h-[5.5rem] xl:min-h-[6.25rem]'
-        "
+        ref="orbRef"
+        class="bid-core-orb"
+        :class="[
+          compact ? 'bid-core-orb--compact' : '',
+          heat !== 'none' ? `bid-core-orb--heat-${heat}` : '',
+          declareBurst ? 'bid-core-orb--slam' : '',
+        ]"
       >
-        <!-- Soft glow ring on pop (absolute — no layout) -->
-        <div
-          v-if="popClass"
-          :key="`glow-${popKey}`"
-          class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          :class="[
-            compact ? 'h-20 w-20' : 'h-28 w-28 sm:h-36 sm:w-36',
-            popClass.includes('down') ? 'bid-glow--down' : 'bid-glow--up',
-            heat !== 'none' ? `bid-glow--heat-${heat}` : '',
-          ]"
-          aria-hidden="true"
-        />
+        <!-- Flame aura behind core at danger / wild HEAT -->
+        <div class="bid-core-fire" aria-hidden="true" />
 
-        <!-- Declare impact overlays (absolute only) -->
-        <template v-if="declareBurst">
-          <div
-            :key="`ripple-a-${declareBurst.key}`"
-            class="bid-declare-ripple pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            :class="[
-              compact ? 'h-32 w-32' : 'h-44 w-44 sm:h-52 sm:w-52',
-              `bid-declare-ripple--${declareBurst.intensity}`,
-              `bid-declare-ripple--tier-${declareBurst.tier}`,
-              declareBurst.doubleRaise ? 'bid-declare-ripple--double' : '',
-            ]"
-            aria-hidden="true"
-          />
-          <div
-            v-if="declareBurst.intensity !== 'soft'"
-            :key="`ripple-b-${declareBurst.key}`"
-            class="bid-declare-ripple bid-declare-ripple--delay pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            :class="[
-              compact ? 'h-32 w-32' : 'h-44 w-44 sm:h-52 sm:w-52',
-              `bid-declare-ripple--${declareBurst.intensity}`,
-              `bid-declare-ripple--tier-${declareBurst.tier}`,
-            ]"
-            aria-hidden="true"
-          />
-          <!-- Double-raise extra ring -->
-          <div
-            v-if="declareBurst.doubleRaise"
-            :key="`ripple-dbl-${declareBurst.key}`"
-            class="bid-declare-ripple bid-declare-ripple--double-ring pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            :class="compact ? 'h-36 w-36' : 'h-48 w-48 sm:h-56 sm:w-56'"
-            aria-hidden="true"
-          />
-          <div
-            v-if="declareBurst.intensity !== 'soft'"
-            class="pointer-events-none absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 sm:h-32 sm:w-32"
-            aria-hidden="true"
-          >
-            <FxSparkleBurst :density="sparkleDensity" palette="gold" />
-          </div>
-          <!-- Echo: same type size as number; grows via CSS scale only -->
-          <span
-            :key="`echo-${declareBurst.key}`"
-            class="bid-declare-echo pointer-events-none absolute left-1/2 top-1/2 font-display font-bold tabular-nums text-gold-200"
-            :class="[
-              numSizeClass,
-              declareBurst.intensity === 'hard' ||
-              declareBurst.intensity === 'open' ||
-              declareBurst.tier === 'nice'
-                ? 'bid-declare-echo--hard'
-                : '',
-              declareBurst.tier === 'wild' ? 'bid-declare-echo--wild' : '',
-            ]"
-            aria-hidden="true"
-          >
-            {{ declareBurst.value }}
-          </span>
-        </template>
-
-        <!-- Stable number (fixed font size; pop via transform classes) -->
         <p
-          :key="popKey"
-          class="bid-num relative z-[1] font-display font-bold leading-none tabular-nums"
-          :class="[
-            numSizeClass,
-            popClass,
-            declareBurst ? 'bid-num--declare' : '',
-            heat === 'wild' ? 'bid-num--heat-wild' : '',
-            hasBid ? 'text-gold-100' : 'text-gold-200/45',
-          ]"
-          :style="
-            hasBid
-              ? {
-                  textShadow:
-                    '0 0 28px rgba(201, 168, 76, 0.35), 0 0 8px rgba(201, 168, 76, 0.2)',
-                }
-              : undefined
-          "
-          :aria-label="hasBid ? `現在の宣言 ${display}` : 'まだ宣言されていません'"
+          class="bid-core-eyebrow relative z-[2] font-bold tracking-[0.2em]"
+          :class="compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'"
         >
-          {{ display }}
+          現在の宣言
         </p>
 
-        <!-- Floating deltas (absolute, inside frame) -->
-        <span
-          v-for="d in floatDeltas"
-          :key="d.id"
-          class="bid-delta pointer-events-none absolute left-1/2 top-0 z-[2] font-display font-bold tabular-nums"
-          :class="[
-            compact ? 'text-base' : 'text-lg sm:text-xl',
-            d.sign === 'up' ? 'bid-delta--up' : 'bid-delta--down',
-          ]"
-          aria-hidden="true"
+        <!-- Fixed stage: min size so transform FX don't reflow the table -->
+        <div
+          class="relative mt-0.5 flex items-center justify-center"
+          :class="
+            compact
+              ? 'min-h-[3rem] min-w-[4.5rem]'
+              : 'min-h-[4rem] min-w-[6rem] sm:min-h-[4.5rem]'
+          "
         >
-          {{ d.text }}
-        </span>
+          <!-- Soft glow ring on pop (absolute — no layout) -->
+          <div
+            v-if="popClass"
+            :key="`glow-${popKey}`"
+            class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            :class="[
+              compact ? 'h-20 w-20' : 'h-28 w-28 sm:h-36 sm:w-36',
+              popClass.includes('down') ? 'bid-glow--down' : 'bid-glow--up',
+              heat !== 'none' ? `bid-glow--heat-${heat}` : '',
+            ]"
+            aria-hidden="true"
+          />
+
+          <!-- Declare impact overlays (absolute only) -->
+          <template v-if="declareBurst">
+            <div
+              :key="`ripple-a-${declareBurst.key}`"
+              class="bid-declare-ripple pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              :class="[
+                compact ? 'h-32 w-32' : 'h-44 w-44 sm:h-52 sm:w-52',
+                `bid-declare-ripple--${declareBurst.intensity}`,
+                `bid-declare-ripple--tier-${declareBurst.tier}`,
+                declareBurst.doubleRaise ? 'bid-declare-ripple--double' : '',
+              ]"
+              aria-hidden="true"
+            />
+            <div
+              v-if="declareBurst.intensity !== 'soft'"
+              :key="`ripple-b-${declareBurst.key}`"
+              class="bid-declare-ripple bid-declare-ripple--delay pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              :class="[
+                compact ? 'h-32 w-32' : 'h-44 w-44 sm:h-52 sm:w-52',
+                `bid-declare-ripple--${declareBurst.intensity}`,
+                `bid-declare-ripple--tier-${declareBurst.tier}`,
+              ]"
+              aria-hidden="true"
+            />
+            <!-- Double-raise extra ring -->
+            <div
+              v-if="declareBurst.doubleRaise"
+              :key="`ripple-dbl-${declareBurst.key}`"
+              class="bid-declare-ripple bid-declare-ripple--double-ring pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              :class="compact ? 'h-36 w-36' : 'h-48 w-48 sm:h-56 sm:w-56'"
+              aria-hidden="true"
+            />
+            <div
+              v-if="declareBurst.intensity !== 'soft'"
+              class="pointer-events-none absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 sm:h-32 sm:w-32"
+              aria-hidden="true"
+            >
+              <FxSparkleBurst :density="sparkleDensity" palette="gold" />
+            </div>
+            <!-- Echo: same type size as number; grows via CSS scale only -->
+            <span
+              :key="`echo-${declareBurst.key}`"
+              class="bid-declare-echo pointer-events-none absolute left-1/2 top-1/2 font-num font-black tabular-nums text-gold-200"
+              :class="[
+                numSizeClass,
+                declareBurst.intensity === 'hard' ||
+                declareBurst.intensity === 'open' ||
+                declareBurst.tier === 'nice'
+                  ? 'bid-declare-echo--hard'
+                  : '',
+                declareBurst.tier === 'wild' ? 'bid-declare-echo--wild' : '',
+              ]"
+              aria-hidden="true"
+            >
+              {{ declareBurst.value }}
+            </span>
+          </template>
+
+          <!-- Stable number (fixed font size; pop via transform classes) -->
+          <p
+            :key="popKey"
+            class="bid-num relative z-[2] font-num font-black leading-none tabular-nums"
+            :class="[
+              numSizeClass,
+              popClass,
+              declareBurst ? 'bid-num--declare' : '',
+              heat === 'wild' ? 'bid-num--heat-wild' : '',
+              hasBid ? 'bid-num--metallic' : 'text-gold-200/40',
+            ]"
+            :aria-label="hasBid ? `現在の宣言 ${display}` : 'まだ宣言されていません'"
+          >
+            {{ display }}
+          </p>
+
+          <!-- Floating deltas (absolute, inside frame) -->
+          <span
+            v-for="d in floatDeltas"
+            :key="d.id"
+            class="bid-delta pointer-events-none absolute left-1/2 top-0 z-[3] font-num font-black tabular-nums"
+            :class="[
+              compact ? 'text-base' : 'text-lg sm:text-xl',
+              d.sign === 'up' ? 'bid-delta--up' : 'bid-delta--down',
+            ]"
+            aria-hidden="true"
+          >
+            {{ d.text }}
+          </span>
+        </div>
+
+        <!-- Empty bid: avoid hollow dash-only feel -->
+        <p
+          v-if="!hasBid"
+          class="relative z-[2] mt-0.5 text-sand-dim/85"
+          :class="compact ? 'text-[10px]' : 'text-[11px]'"
+        >
+          未宣言
+        </p>
       </div>
 
-      <!-- Empty bid: avoid hollow dash-only feel -->
-      <p
-        v-if="!hasBid"
-        class="mt-1 text-sand-dim"
-        :class="compact ? 'text-[11px]' : 'text-xs sm:text-sm'"
-      >
-        まだ宣言されていません
-      </p>
-
-      <!-- Turns hint stays inside frame (stable height only when shown) -->
+      <!-- Turns hint stays below medallion (stable height only when shown) -->
       <div
         v-if="showTurnsHint && turnsHintText"
-        class="relative mt-2 flex min-h-[1.5rem] items-center justify-center sm:mt-2.5 sm:min-h-[1.75rem]"
+        class="relative mt-1.5 flex min-h-[1.45rem] items-center justify-center sm:mt-2 sm:min-h-[1.65rem]"
       >
         <p
-          class="rounded-full border px-3 py-1 shadow-sm"
+          class="rounded-full border px-3 py-0.5 shadow-sm"
           :class="[
-            compact ? 'text-[11px]' : 'text-sm',
+            compact ? 'text-[11px]' : 'text-xs sm:text-sm',
             turnsUntilSelf === 0
-              ? 'border-gold-400/50 bg-gold-400/15 font-semibold text-gold-50'
-              : 'border-gold-400/20 bg-night-900/55 text-sand-dim',
+              ? 'border-gold-300/60 bg-gold-400/20 font-semibold text-gold-50 shadow-[0_0_14px_rgba(255,209,92,0.3)]'
+              : 'border-gold-400/25 bg-night-950/75 text-sand-dim',
           ]"
         >
           {{ turnsHintText }}

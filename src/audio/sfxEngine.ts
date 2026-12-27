@@ -13,6 +13,10 @@ import {
   type SfxPolicyState,
 } from './sfxPolicy'
 import {
+  playSampleBuffer,
+  SfxSampleLoader,
+} from './sfxSampleLoader'
+import {
   clampVolume,
   loadSfxSettings,
   saveSfxEnabled,
@@ -20,10 +24,22 @@ import {
   type SfxSettings,
 } from './sfxSettings'
 import { scheduleSfx } from './sfxSynth'
-import type { PlaySfxOptions, SfxId } from './sfxTypes'
+import {
+  SAMPLE_SHOWCASE_IDS,
+  type PlaySfxOptions,
+  type SfxId,
+} from './sfxTypes'
+
+export type SfxPlaySource = 'sample' | 'synth' | 'dry_run'
 
 export type SfxPlayResult =
-  | { played: true; id: SfxId; gain: number; pitch: number }
+  | {
+      played: true
+      id: SfxId
+      gain: number
+      pitch: number
+      source: SfxPlaySource
+    }
   | { played: false; id: SfxId; reason: string }
 
 type Listener = () => void
@@ -39,6 +55,12 @@ export type SfxEngineOptions = {
    * Used by unit tests.
    */
   dryRun?: boolean
+  /** Inject a custom sample loader (tests or custom asset path). */
+  sampleLoader?: SfxSampleLoader
+  /** Inject an AudioContext factory (tests). */
+  audioContextFactory?: () => AudioContext
+  /** Preload showcase samples on unlock. Defaults to `!dryRun && !headless`. */
+  preloadSamples?: boolean
 }
 
 export class SfxEngine {
@@ -48,6 +70,10 @@ export class SfxEngine {
   private readonly now: () => number
   private readonly headless: boolean
   private readonly dryRun: boolean
+  private readonly sampleLoader: SfxSampleLoader
+  private readonly audioContextFactory: (() => AudioContext) | undefined
+  private readonly preloadSamplesEnabled: boolean
+  private preloadTriggered = false
   private unlockInstalled = false
   private visibilityInstalled = false
   private listeners = new Set<Listener>()
@@ -65,6 +91,10 @@ export class SfxEngine {
     this.now = opts?.now ?? (() => Date.now())
     this.headless = opts?.headless === true
     this.dryRun = opts?.dryRun === true
+    this.sampleLoader = opts?.sampleLoader ?? new SfxSampleLoader()
+    this.audioContextFactory = opts?.audioContextFactory
+    this.preloadSamplesEnabled =
+      opts?.preloadSamples ?? (!this.dryRun && !this.headless)
     if (!this.headless && typeof document !== 'undefined') {
       this.installUnlock()
       this.installVisibility()
@@ -128,39 +158,70 @@ export class SfxEngine {
       this.policy.unlocked = true
       return
     }
-    if (typeof AudioContext === 'undefined' && typeof window === 'undefined') {
+    if (
+      !this.audioContextFactory &&
+      typeof AudioContext === 'undefined' &&
+      typeof window === 'undefined'
+    ) {
       return
     }
     try {
-      const AC =
-        typeof AudioContext !== 'undefined'
-          ? AudioContext
-          : (window as unknown as { webkitAudioContext?: typeof AudioContext })
-              .webkitAudioContext
-      if (!AC) return
       if (!this.ctx) {
-        this.ctx = new AC()
+        if (this.audioContextFactory) {
+          this.ctx = this.audioContextFactory()
+        } else {
+          const AC =
+            typeof AudioContext !== 'undefined'
+              ? AudioContext
+              : (window as unknown as { webkitAudioContext?: typeof AudioContext })
+                  .webkitAudioContext
+          if (!AC) return
+          this.ctx = new AC()
+        }
         this.master = this.ctx.createGain()
         this.master.gain.value = this.policy.volume
-        this.master.connect(this.ctx.destination)
+        // Gentle transparent peak limiter prevents digital clipping on rapid bursts
+        if (typeof this.ctx.createDynamicsCompressor === 'function') {
+          const comp = this.ctx.createDynamicsCompressor()
+          comp.threshold.value = -8
+          comp.knee.value = 12
+          comp.ratio.value = 4
+          comp.attack.value = 0.003
+          comp.release.value = 0.08
+          this.master.connect(comp)
+          comp.connect(this.ctx.destination)
+        } else {
+          this.master.connect(this.ctx.destination)
+        }
       }
       if (this.ctx.state === 'suspended') {
-        void this.ctx.resume()
-      }
-      this.policy.unlocked = this.ctx.state === 'running' || this.ctx.state === 'suspended'
-      // Treat suspended-after-create as unlockable; resume is async
-      if (this.ctx.state === 'running') {
-        this.policy.unlocked = true
-      } else {
         void this.ctx.resume().then(() => {
           this.policy.unlocked = true
         })
-        // Allow plays to schedule; browsers often resume on same gesture
-        this.policy.unlocked = true
+      }
+      // Allow plays to schedule; browsers often resume on the same gesture
+      this.policy.unlocked = true
+
+      if (this.preloadSamplesEnabled && !this.preloadTriggered && this.ctx) {
+        this.preloadTriggered = true
+        void this.sampleLoader.preload(SAMPLE_SHOWCASE_IDS, this.ctx)
       }
     } catch {
       // Autoplay / unsupported
     }
+  }
+
+  /** Preload optional recorded samples for the given IDs (defaults to showcase IDs). */
+  async preloadSamples(ids: readonly SfxId[] = SAMPLE_SHOWCASE_IDS): Promise<void> {
+    if (this.dryRun) return
+    if (!this.ctx) this.unlock()
+    if (!this.ctx) return
+    await this.sampleLoader.preload(ids, this.ctx)
+  }
+
+  /** Access the underlying sample loader (debug / tests). */
+  getSampleLoader(): SfxSampleLoader {
+    return this.sampleLoader
   }
 
   private installUnlock(): void {
@@ -242,6 +303,8 @@ export class SfxEngine {
 
     applyPlayAccepted(this.policy, id, nowMs, decision)
 
+    let source: SfxPlaySource = 'dry_run'
+
     if (!this.dryRun) {
       try {
         if (!this.ctx || !this.master) {
@@ -254,13 +317,33 @@ export class SfxEngine {
             this.ctx.currentTime,
           )
           const when = this.ctx.currentTime + 0.001
-          scheduleSfx(id, {
-            ctx: this.ctx,
-            dest: this.master,
-            when,
-            gain: decision.effectiveGain / Math.max(0.001, this.policy.volume),
-            pitch: decision.pitch,
-          })
+          const localGain =
+            decision.effectiveGain / Math.max(0.001, this.policy.volume)
+
+          // Hybrid path: play decoded recorded sample immediately if ready,
+          // otherwise fall back to zero-latency procedural synth (and kick off
+          // one-time background probe for future plays).
+          const sampleBuf = this.sampleLoader.getBuffer(id)
+          if (sampleBuf) {
+            playSampleBuffer(this.ctx, this.master, sampleBuf, {
+              when,
+              gain: localGain,
+              pitch: decision.pitch,
+            })
+            source = 'sample'
+          } else {
+            if (this.sampleLoader.getStatus(id) === 'idle') {
+              void this.sampleLoader.load(id, this.ctx)
+            }
+            scheduleSfx(id, {
+              ctx: this.ctx,
+              dest: this.master,
+              when,
+              gain: localGain,
+              pitch: decision.pitch,
+            })
+            source = 'synth'
+          }
         }
       } catch {
         const result: SfxPlayResult = { played: false, id, reason: 'audio_error' }
@@ -273,6 +356,7 @@ export class SfxEngine {
       id,
       gain: decision.effectiveGain,
       pitch: decision.pitch,
+      source,
     }
     this.playLog.push(result)
     // Cap log for long sessions

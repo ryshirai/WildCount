@@ -1,19 +1,21 @@
 <script setup lang="ts">
 /**
- * Life ♥ row with break / pulse FX when count drops.
+ * Faceted ruby life gemstones with shatter / pulse FX when count drops.
  */
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
     lives: number
-    /** Cap visible hearts (extra shown as ×N) */
+    /** Cap visible gems (extra shown as ×N) */
     maxVisible?: number
     sizeClass?: string
+    compact?: boolean
   }>(),
   {
     maxVisible: 5,
     sizeClass: 'text-[10px]',
+    compact: false,
   },
 )
 
@@ -44,35 +46,46 @@ watch(
   },
 )
 
-const visibleCount = () => Math.min(Math.max(props.lives, 0), props.maxVisible)
+const visibleCount = computed(() =>
+  Math.min(Math.max(props.lives, 0), props.maxVisible),
+)
+
+const isCompact = computed(
+  () =>
+    props.compact ||
+    props.sizeClass.includes('10px') ||
+    props.sizeClass.includes('11px'),
+)
 </script>
 
 <template>
   <div
     v-if="lives > 0 || breaking > 0"
-    class="flex items-center justify-center gap-px"
+    class="life-gems flex items-center justify-center"
+    :class="isCompact ? 'gap-[3px]' : 'gap-1'"
     :aria-label="`ライフ ${lives}`"
   >
     <span
-      v-for="i in visibleCount()"
+      v-for="i in visibleCount"
       :key="`h-${i}-${pulseKey}`"
-      class="leading-none text-rose-400 drop-shadow-[0_0_4px_rgba(251,113,133,0.45)]"
-      :class="[sizeClass, pulseKey > 0 ? 'life-heart-remain-pulse' : '']"
+      class="life-gem"
+      :class="[
+        isCompact ? 'life-gem--compact' : '',
+        pulseKey > 0 ? 'life-heart-remain-pulse' : '',
+      ]"
       aria-hidden="true"
-      >♥</span
-    >
+    />
     <span
       v-for="i in breaking"
       :key="`b-${i}-${pulseKey}`"
-      class="life-heart-break leading-none text-rose-400"
-      :class="sizeClass"
+      class="life-gem life-gem--break life-heart-break"
+      :class="isCompact ? 'life-gem--compact' : ''"
       aria-hidden="true"
-      >♥</span
-    >
+    />
     <span
       v-if="lives > maxVisible"
-      class="ml-0.5 font-semibold text-rose-300/90"
-      :class="sizeClass === 'text-[10px]' ? 'text-[9px]' : 'text-[8px]'"
+      class="ml-0.5 font-num font-bold leading-none text-rose-200/95"
+      :class="isCompact ? 'text-[9px]' : 'text-[10px]'"
       >×{{ lives }}</span
     >
   </div>

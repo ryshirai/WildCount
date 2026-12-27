@@ -38,6 +38,8 @@ export interface MockCutInPayload {
   challengerAvatar: string
   challengerAvatarSrc?: string
   bidderName: string
+  bidderAvatar?: string
+  bidderAvatarSrc?: string
   bidValue: number
 }
 
@@ -119,6 +121,8 @@ export function useChallengeReveal(options: UseChallengeRevealOptions) {
       challengerAvatar: r.challengerAvatar,
       challengerAvatarSrc: r.challengerAvatarSrc,
       bidderName: r.bidderName,
+      bidderAvatar: r.bidderAvatar,
+      bidderAvatarSrc: r.bidderAvatarSrc,
       bidValue: r.bidValue,
     }
   })
@@ -353,11 +357,12 @@ export function useChallengeReveal(options: UseChallengeRevealOptions) {
     { immediate: true },
   )
 
-  // D2: card flip ticks as reveal advances
+  // D2 + V3: ascending card flip pitch as reveal advances
   watch(revealedCount, (n, prev) => {
     if (typeof prev !== 'number' || n <= prev) return
     if (isTabHidden()) return
-    playSfx('card_flip')
+    const pitch = Math.min(1.65, 0.96 + (n - 1) * 0.065)
+    playSfx('card_flip', { pitch })
   })
 
   function onCutInDone() {

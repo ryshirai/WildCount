@@ -104,3 +104,23 @@ describe('pitch helpers', () => {
     expect(p).toBeLessThanOrEqual(2)
   })
 })
+
+describe('Phase V4 new SFX catalog entries', () => {
+  it('registers bid_wild, count_ping, special_shatter, and special_boost with ducking', () => {
+    expect(SFX_CATALOG.bid_wild.priority).toBe(2)
+    expect(SFX_CATALOG.count_ping.priority).toBe(2)
+    expect(SFX_CATALOG.special_shatter.priority).toBe(1)
+    expect(SFX_CATALOG.special_boost.priority).toBe(1)
+
+    const state = createSfxPolicyState({ unlocked: true, volume: 1 })
+    const shatter = decidePlay(state, 'special_shatter', 1000)
+    expect(shatter.ok).toBe(true)
+    if (shatter.ok) applyPlayAccepted(state, 'special_shatter', 1000, shatter)
+
+    const tick = decidePlay(state, 'ui_tick', 1050)
+    expect(tick.ok).toBe(true)
+    if (tick.ok) {
+      expect(tick.effectiveGain).toBeLessThan(0.5)
+    }
+  })
+})

@@ -48,11 +48,12 @@ const sizeClass = computed(() => {
 
 const ringClass = computed(() => {
   if (props.highlighted) {
-    return 'ring-[3px] ring-gold-200 shadow-turn-glow avatar-turn-ring'
+    return 'avatar-bezel avatar-bezel--turn avatar-turn-ring'
   }
-  if (props.self)
-    return 'ring-[3px] ring-teal-soft/75 shadow-[0_0_22px_rgba(42,138,138,0.5),0_0_8px_rgba(94,200,200,0.35)]'
-  return 'ring-2 ring-gold-400/30'
+  if (props.self) {
+    return 'avatar-bezel avatar-bezel--self'
+  }
+  return 'avatar-bezel'
 })
 
 function onImgError() {

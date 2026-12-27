@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { playSfx } from '@/audio'
+import { emitParticleBurst } from '@/utils/fxBus'
 import type { ClientBidExtra } from '@/online/protocol'
 
 export type BidExtraChoice = ClientBidExtra['type'] | 'none'
@@ -72,6 +73,14 @@ const challengeFlash = ref(false)
 /** Stepper press flash direction for slide feedback */
 const stepDir = ref<'up' | 'down' | null>(null)
 let stepDirTimer: ReturnType<typeof setTimeout> | null = null
+/** Rapid +1 / +5 combo streak for ascending pitch & hot dial glow (Phase V2) */
+const stepCombo = ref(0)
+const dialKicking = ref(false)
+let stepComboTimer: ReturnType<typeof setTimeout> | null = null
+let dialKickTimer: ReturnType<typeof setTimeout> | null = null
+const STEP_COMBO_PITCH = [
+  1.0, 1.06, 1.12, 1.19, 1.26, 1.33, 1.41, 1.5, 1.59, 1.68, 1.78,
+] as const
 /** Optional declare charge while pointer is held (does not delay click) */
 const declareCharging = ref(false)
 let chargeTimer: ReturnType<typeof setTimeout> | null = null
@@ -83,6 +92,14 @@ const extraChoice = ref<BidExtraChoice>('none')
 const targetId = ref<string>('')
 /** Mobile: specials bottom sheet (StampPicker-style) */
 const specialsSheetOpen = ref(false)
+
+onUnmounted(() => {
+  if (stepDirTimer) clearTimeout(stepDirTimer)
+  if (stepComboTimer) clearTimeout(stepComboTimer)
+  if (dialKickTimer) clearTimeout(dialKickTimer)
+  if (chargeTimer) clearTimeout(chargeTimer)
+  if (launchTimer) clearTimeout(launchTimer)
+})
 
 watch(
   () => props.targetOptions,
@@ -220,7 +237,19 @@ function floor() {
   return props.minBid ?? 0
 }
 
-function adjust(delta: number) {
+function triggerDialKick() {
+  dialKicking.value = false
+  if (dialKickTimer) clearTimeout(dialKickTimer)
+  requestAnimationFrame(() => {
+    dialKicking.value = true
+    dialKickTimer = setTimeout(() => {
+      dialKicking.value = false
+      dialKickTimer = null
+    }, 200)
+  })
+}
+
+function adjust(delta: number, ev?: MouseEvent) {
   let next = Math.max(floor(), bid.value + delta)
   if (
     props.forbiddenValue != null &&
@@ -231,6 +260,7 @@ function adjust(delta: number) {
   }
   if (next === bid.value && delta < 0) {
     // Boundary nudge only — no reward
+    stepCombo.value = 0
     tickKey.value += 1
     stepDir.value = 'down'
     if (stepDirTimer) clearTimeout(stepDirTimer)
@@ -247,12 +277,39 @@ function adjust(delta: number) {
   bid.value = next
   tickKey.value += 1
   stepDir.value = delta > 0 ? 'up' : 'down'
+  triggerDialKick()
   if (stepDirTimer) clearTimeout(stepDirTimer)
   stepDirTimer = setTimeout(() => {
     stepDir.value = null
   }, 180)
-  // Slight pitch rise when stepping up (input feedback only — no private info)
-  playSfx('ui_tick', { pitch: delta > 0 ? 1.06 : 0.94 })
+
+  if (delta > 0) {
+    const pitch = STEP_COMBO_PITCH[Math.min(stepCombo.value, STEP_COMBO_PITCH.length - 1)]!
+    stepCombo.value = Math.min(STEP_COMBO_PITCH.length - 1, stepCombo.value + 1)
+    if (stepComboTimer) clearTimeout(stepComboTimer)
+    stepComboTimer = setTimeout(() => {
+      stepCombo.value = 0
+      stepComboTimer = null
+    }, 850)
+    playSfx('ui_tick', { pitch })
+
+    // Phase V2: button micro-sparks on +1 / +5 presses
+    const target = ev?.currentTarget
+    if (target instanceof HTMLElement) {
+      const r = target.getBoundingClientRect()
+      emitParticleBurst({
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        count: delta >= 5 ? 14 : 9,
+        palette: stepCombo.value >= 5 ? 'wild' : 'gold',
+        speed: delta >= 5 ? 6.5 : 4.8,
+        gravity: 0.24,
+      })
+    }
+  } else {
+    stepCombo.value = 0
+    playSfx('ui_tick', { pitch: 0.92 })
+  }
 }
 
 function onDeclarePointerDown() {
@@ -324,7 +381,7 @@ function buildExtra(): ClientBidExtra | undefined {
   }
 }
 
-function onDeclare() {
+function onDeclare(ev?: MouseEvent) {
   onDeclarePointerEnd()
   if (props.canDeclare === false) return
   if (
@@ -338,10 +395,23 @@ function onDeclare() {
     if (props.mobile) openSpecialsSheet()
     return
   }
+  stepCombo.value = 0
   declareFlash.value = true
   window.setTimeout(() => {
     declareFlash.value = false
   }, 360)
+  const target = ev?.currentTarget
+  if (target instanceof HTMLElement) {
+    const r = target.getBoundingClientRect()
+    emitParticleBurst({
+      x: r.left + r.width / 2,
+      y: r.top + r.height * 0.35,
+      count: 14,
+      palette: extraChoice.value === 'life_double' ? 'cyan' : 'gold',
+      speed: 6.2,
+      gravity: 0.2,
+    })
+  }
   // Launch number toward the board (pairs with CurrentBidDisplay burst)
   if (launchTimer) clearTimeout(launchTimer)
   launchFx.value = { key: ++launchSeq, value: bid.value }
@@ -441,7 +511,7 @@ function onChange() {
   -->
   <div
     v-else
-    class="bid-dock flex shrink-0 flex-col border-t border-gold-400/12 bg-night-900/94"
+    class="bid-dock flex shrink-0 flex-col"
     :class="
       mobile
         ? 'px-2 py-1.5 pb-2'
@@ -573,14 +643,14 @@ function onChange() {
       :class="mobile ? 'gap-2' : isTight ? 'gap-1.5' : isDense ? 'gap-2' : 'gap-2.5'"
     >
       <div
-        class="bid-number-control flex flex-wrap items-center justify-center"
+        class="bid-number-control bid-stepper-capsule flex flex-wrap items-center justify-center"
         :class="mobile ? 'gap-1.5' : isDense ? 'gap-1.5' : 'gap-2'"
         role="group"
         aria-label="宣言する数字"
       >
         <button
           type="button"
-          class="btn-ghost !rounded-xl !p-0 font-semibold text-sand-dim active:scale-95"
+          class="bid-step-btn !rounded-xl !p-0 font-num font-black"
           :class="
             mobile
               ? '!h-11 !w-11 text-xl'
@@ -591,26 +661,28 @@ function onChange() {
                   : '!h-12 !w-12 text-2xl'
           "
           aria-label="1減らす"
-          @click="adjust(-1)"
+          @click="adjust(-1, $event)"
         >
           −
         </button>
 
         <div
-          class="bid-value-readout flex items-center justify-center rounded-xl border border-gold-400/40 bg-night-950/85"
-          :class="
+          class="bid-value-readout flex items-center justify-center rounded-xl"
+          :class="[
             mobile
               ? 'min-h-[3rem] min-w-[4.25rem] px-3.5'
               : isTight
                 ? 'min-h-[2.75rem] min-w-[4.5rem] px-3.5'
                 : isDense
                   ? 'min-h-[3rem] min-w-[5rem] px-4'
-                  : 'min-h-[3.5rem] min-w-[5.5rem] px-5'
-          "
+                  : 'min-h-[3.5rem] min-w-[5.5rem] px-5',
+            dialKicking ? 'bid-value-readout--kick' : '',
+            stepCombo >= 4 ? 'bid-value-readout--hot' : '',
+          ]"
         >
           <span
             :key="tickKey"
-            class="bid-step-tick font-display font-bold leading-none tabular-nums text-gold-50"
+            class="bid-step-tick font-num font-black leading-none tabular-nums text-gold-50"
             :class="[
               mobile
                 ? 'text-4xl'
@@ -630,7 +702,7 @@ function onChange() {
 
         <button
           type="button"
-          class="btn-ghost !rounded-xl !p-0 font-semibold text-sand-dim active:scale-95"
+          class="bid-step-btn !rounded-xl !p-0 font-num font-black"
           :class="
             mobile
               ? '!h-11 !w-11 text-xl'
@@ -641,14 +713,14 @@ function onChange() {
                   : '!h-12 !w-12 text-2xl'
           "
           aria-label="1増やす"
-          @click="adjust(1)"
+          @click="adjust(1, $event)"
         >
           ＋
         </button>
 
         <button
           type="button"
-          class="btn-ghost !rounded-xl font-semibold text-sand active:scale-95"
+          class="bid-step-btn bid-step-btn--accent !rounded-xl font-num font-extrabold"
           :class="
             mobile
               ? '!min-h-11 !px-3 !py-2 text-sm'
@@ -658,13 +730,13 @@ function onChange() {
                   ? '!min-h-11 !px-3.5 !py-2 text-sm'
                   : '!min-h-12 !px-4 !py-2.5 text-base'
           "
-          @click="adjust(1)"
+          @click="adjust(1, $event)"
         >
           +1
         </button>
         <button
           type="button"
-          class="btn-ghost !rounded-xl font-semibold text-sand active:scale-95"
+          class="bid-step-btn bid-step-btn--accent !rounded-xl font-num font-extrabold"
           :class="
             mobile
               ? '!min-h-11 !px-3 !py-2 text-sm'
@@ -674,7 +746,7 @@ function onChange() {
                   ? '!min-h-11 !px-3.5 !py-2 text-sm'
                   : '!min-h-12 !px-4 !py-2.5 text-base'
           "
-          @click="adjust(5)"
+          @click="adjust(5, $event)"
         >
           +5
         </button>
@@ -1099,20 +1171,89 @@ function onChange() {
     filter 0.15s ease;
 }
 
-/* Number control cluster: steppers + hero value as one unit */
-.bid-number-control {
-  padding: 0.2rem 0.15rem;
+/* Number control cluster: recessed casino instrument capsule */
+.bid-stepper-capsule {
+  padding: 0.3rem 0.35rem;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(4, 8, 18, 0.84), rgba(10, 16, 30, 0.72));
+  border: 1px solid rgba(255, 209, 92, 0.24);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 240, 190, 0.08);
+}
+
+.bid-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 209, 92, 0.34);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(16, 26, 46, 0.92) 54%, rgba(7, 12, 24, 0.98) 100%);
+  color: #f6ead0;
+  box-shadow:
+    0 3px 0 rgba(3, 6, 14, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition:
+    transform 0.08s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.08s ease;
+}
+
+.bid-step-btn:hover {
+  border-color: rgba(255, 209, 92, 0.75);
+  color: #fff8de;
+}
+
+.bid-step-btn:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow:
+    0 1px 0 rgba(3, 6, 14, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.bid-step-btn--accent {
+  border-color: rgba(255, 209, 92, 0.45);
+  background: linear-gradient(180deg, rgba(255, 209, 92, 0.2) 0%, rgba(20, 32, 54, 0.94) 55%, rgba(8, 14, 26, 0.98) 100%);
+  color: #fff3c4;
 }
 
 .bid-value-readout {
+  border: 2px solid rgba(255, 209, 92, 0.7);
+  background: linear-gradient(180deg, #040812 0%, #0d172c 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(232, 213, 163, 0.14),
-    0 0 22px rgba(201, 168, 76, 0.16);
+    inset 0 3px 12px rgba(0, 0, 0, 0.88),
+    inset 0 0 0 1px rgba(255, 240, 190, 0.14),
+    0 0 20px rgba(255, 209, 92, 0.24);
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.bid-value-readout--kick {
+  animation: bid-dial-kick 0.19s cubic-bezier(0.22, 1.65, 0.36, 1) both;
+}
+
+.bid-value-readout--hot {
+  border-color: #ff9a3c;
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.88),
+    0 0 26px rgba(255, 136, 46, 0.55);
+}
+
+@keyframes bid-dial-kick {
+  0% {
+    transform: scale(1.16) translateY(-2px);
+    border-color: #ffffff;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bid-step-tick--up,
-  .bid-step-tick--down {
+  .bid-step-tick--down,
+  .bid-value-readout--kick {
     animation: none !important;
   }
   .btn-declare-charge {

@@ -41,31 +41,41 @@ defineProps<{
         hide-name
       />
 
-      <!-- 2. Name (+ self label) -->
+      <!-- 2–3. Luxury nameplate pill (name + ruby life gems) -->
       <div
-        class="seat-unit__name"
+        class="seat-plate"
         :class="[
           player.isCurrentTurn
-            ? 'seat-unit__name--turn'
+            ? 'seat-plate--turn'
             : player.isSelf
-              ? 'seat-unit__name--self'
+              ? 'seat-plate--self'
               : '',
         ]"
       >
-        <span class="truncate">{{ player.name }}</span>
-        <span
-          v-if="player.isSelf && player.name !== 'あなた'"
-          class="seat-unit__you"
-          aria-label="あなた"
-        >あなた</span>
-      </div>
+        <div
+          class="seat-unit__name"
+          :class="[
+            player.isCurrentTurn
+              ? 'seat-unit__name--turn'
+              : player.isSelf
+                ? 'seat-unit__name--self'
+                : '',
+          ]"
+        >
+          <span class="truncate">{{ player.name }}</span>
+          <span
+            v-if="player.isSelf && player.name !== 'あなた'"
+            class="seat-unit__you"
+            aria-label="あなた"
+          >あなた</span>
+        </div>
 
-      <!-- 3. Life -->
-      <LifeHearts
-        :lives="player.lives"
-        :max-visible="5"
-        size-class="text-sm sm:text-[0.95rem]"
-      />
+        <LifeHearts
+          :lives="player.lives"
+          :max-visible="5"
+          size-class="text-sm sm:text-[0.95rem]"
+        />
+      </div>
 
       <!-- 4–5. Cards + status -->
       <SeatContent :player="player" />

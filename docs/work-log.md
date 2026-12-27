@@ -5283,3 +5283,354 @@
 ### 次に考えられる作業
 1. 実機 iPad で safe-area・キーボード・回転を確認
 2. 横短画面で特殊能力フル表示時のドック高さ微調整
+
+
+## 2026-12-27 — 商用デザイン・演出リニューアル用の比較モック作成
+
+### 背景・目的
+- 機能・ルール・演出基盤が揃った状態で、全体的な見た目と演出を商用ゲーム水準へ引き上げるための方向性検討モックを作成。
+
+### 実施内容
+1. **現状診断と 3 案の方向性提案** (`docs/commercial-design-proposals.md`)
+   - 案A: Moonlit Casino Royale（月夜の砂漠カジノ — 深エメラルドベルベット卓 × 真鍮リム × 象牙カード）
+   - 案B: Desert Tavern Craft（砂漠の酒場ボドゲ — ダークウッド卓 × 羊皮紙カード × ランタン光）
+   - 案C: Arcane Mirage（幻想モダン — 黒曜石 × シアン＆ゴールド発光 × 斜めカットシャープHUD）
+2. **インタラクティブ商用デザイン＆演出モック** (`docs/mockups/commercial-design-mock.html`)
+   - 既存アプリ本体に影響しないスタンドアロン HTML（`npm run dev` 中に `/docs/mockups/commercial-design-mock.html` で確認可、本番 `dist/` には非混入）
+   - 3 テーマ切替 / 3 画面（対戦テーブル・ホーム＆ロビー・リザルト）/ PC・スマホ切替
+   - 演出ラボ: 通常宣言（軌道飛翔＋着弾リップル）、WILD CALL（シェイク＋衝撃波＋RALLY 光線）、HEAT 4 段階連動（盤面発光＋Canvas 火の粉パーティクル）、特殊能力（リバース／ダブル／ショット）、COYOTE!（スラッシュカットイン→自分の額札 3D オープン→リザルト決着・宝石粉砕・紙吹雪）、Web Audio 簡易 SFX トグル
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `docs/commercial-design-proposals.md` | 現状診断・3案比較・導入ロードマップ |
+| `docs/mockups/commercial-design-mock.html` | 触って比較できる商用デザイン＆演出モック |
+| `docs/work-log.md` | 本エントリ |
+
+### 明示的にやっていないこと
+- 本体 Vue コンポーネント・CSS・ゲームロジックへの反映（方向性決定後に着手）
+- 新規アートアセット（背景イラスト・新規カード絵等）の生成
+
+### 確認結果
+- `npm run build` 成功（本番 `dist/` にモック非混入）
+- Vite 開発サーバー経由でモック HTML・既存アバター WebP・ロゴマークの配信（HTTP 200）を確認
+
+### 次に考えられる作業
+1. モックをブラウザで確認し、採用する方向性（案A / B / C またはハイブリッド）を決定
+2. 決定した方向性をもとに Phase V1（マテリアル・テーブル・カード質感）から本体へ段階実装
+
+
+## 2026-12-27 — 商用デザインモック V2（ドーパミン・爽快感特化）
+
+### 背景・目的
+- 初版モックは高級感寄りだったが「ドーパミンが出る爽快感」が弱いというフィードバックを受け、ゲームフィール（Juice）とカタルシスを全面強化。
+
+### 実施内容
+1. **3テーマを爽快感軸へ再チューニング**: `Royal Fever` / `Blazing Coyote` / `Neon Overdrive`
+2. **マイクロ・ドーパミン**: 全カードの 3D ホログラムチルト、`+1/+5` 連打のコンボ音程上昇＋ボタン火花、HEAT 連動の炎上コア＆回転加速
+3. **物理パーティクル＆カメラ演出**: ヒットストップ（一瞬反転・白閃）、カメラズームパンチ＆シェイク、Canvas 物理スパーク爆発・紙吹雪、落雷ダブル演出
+4. **COYOTE! → Balatro 式ライブ加算コンボ決着**: 3本爪スラッシュ → 1枚ずつ音程上昇カウントアップ → `MAX→0` での最大札粉砕 → 鼓動音からの自札 `?` 3Dオープン → `×2` 倍化爆発 → ファンファーレ＆紙吹雪
+5. **Web Audio シンセ強化**: サブベース・ノイズ・和音・上昇スケールを初期 ON（ワンクリック切替可）で実装
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `docs/mockups/commercial-design-mock.html` | V2（ドーパミン・爽快感特化）へ全面刷新 |
+| `docs/commercial-design-proposals.md` | §5 V2 ドーパミン設計の5大要素を追記 |
+| `docs/work-log.md` | 本エントリ |
+
+### 確認結果
+- `npm run build` 影響なし（モックは本番バンドル非混入）
+
+
+## 2026-12-27 — COYOTE カットインのタメ・尺を拡張（モック V2 微調整）
+
+- COYOTE! カットインの表示時間を `1.18s → 2.55s` へ延長（暗転タメ → 3本爪スラッシュ＋スパーク爆発 → じわっとスローズームホールド）
+- 挑戦者（あなた）と宣言者（ハヤブサ）の対決レイアウトに変更し、音にもホールド中のドラマチック和音を追加
+- カットイン中のクリック/タップで即座に加算コンボへスキップ可能に
+
+
+## 2026-12-27 — モック V2 サウンドエンジンを商用級 DSP 合成へ刷新
+
+- 素のオシレーター直結（ピコピコ音）を廃止し、マスターバスに **DynamicsCompressor + WaveShaper（温かみのあるサチュレーション）+ ステレオ Convolver リバーブ** を導入
+- **FM 金属合成**（真鍮ベル・コイン・刃のスラッシュ・ガラス破片）、**シネマティック重低音ブーム**、**カジノチップ・クリック音**、**デチューン・ブラス和音** で全効果音（ステッパー連打・宣言・WILD・落雷・COYOTE 3本爪＆ホールド・カウント・粉砕・×2・ファンファーレ）を再合成
+
+
+## 2026-12-27 — 商用デザイン・演出リニューアル本番実装計画の確定
+
+### 背景・目的
+- モック V2 での検証を踏まえ、ビジュアル・演出・サウンドの全方針が確定。本番アプリへ安全に段階導入するための計画を正本化。
+
+### 確定方針
+- **見た目**: 案A「Royal Fever（月夜カジノ）」ベース ＋ 案C「Neon Overdrive」寄りの演出キレ
+- **対象**: 全 4 本柱（テーブル＆物理カード / 宣言スマッシュ / COYOTE→Balatro式加算コンボ公開 / ホーム・ロビー統一）
+- **サウンド**: ハイブリッド構成（通常 UI は軽快なシンセ磨き、見せ場は `public/sfx/` 録音音源優先＋未配置時は自動シンセフォールバック）
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `docs/commercial-redesign-plan.md` | Phase V1〜V5 の本番実装計画（新設） |
+| `docs/work-log.md` | 本エントリ |
+
+### 次に考えられる作業
+1. ユーザー承認後、Phase V1（テーブル 3 層リム・物理 3D カード・スポットライト・HEAT コア・立体操作ドック）から着手
+
+
+## 2026-12-27 — 商用デザインリニューアル Phase V1（マテリアル基盤＆対戦テーブル刷新）
+
+### 背景・目的
+- `docs/commercial-redesign-plan.md` に沿って Phase V1 を本番アプリへ実装し、「案A Royal Fever（月夜カジノ）」をベースにした商用グレードの盤面・カード・操作ドックの土台を構築する。
+
+### 実施内容
+1. **Royal Fever マテリアル基盤・フォント**
+   - `index.html` / `tailwind.config.js` に数字用 `Outfit` フォント（`font-num`）と高ウェイトを追加。
+   - `src/styles/main.css` に真鍮リム・ダークウッド・エメラルドフェルト・象牙カード等のデザイントークン（`--rf-*`）を定義。
+2. **3 層ラグジュアリー楕円テーブル**（`GameDesktopLayout.vue`, `src/styles/main.css`）
+   - 外側鍛造真鍮リム（`.game-table-shell`）→ ダークウッドクッション（`.game-table-wood`）→ 織り目入りエメラルドフェルト（`.game-table-felt` + `.game-table-weave`）＋砂漠コンパス透かし SVG（`.game-table-compass`）＋HEAT 連動回転エネルギーリング（`.game-table-energy-ring`）へ刷新。
+   - FHD / 短画面向けのレスポンシブサイズ契約と `prefers-reduced-motion` を維持。
+3. **手番スポットライト**（`PlayerCircle.vue`, `src/styles/main.css`）
+   - 盤面中央から現在手番席へ向かう光柱（`.turn-spotlight`）を追加。5:4 ボードのアスペクト比を補正しつつ最短弧で滑らかに回転追従（リバースや周回でも逆回転しない）。
+4. **物理 3D カード刷新**（`BidCard.vue`, `RevealCardTile.vue`, `src/styles/main.css`）
+   - 象牙地・特殊ホイル（`×2` / `1/2` / `MAX→0` / `0*` / マイナス札）・自札裏面紋章（`card-tile--self-back`）に下端 3D 厚みエッジ・内側フィレグリー罫線・コーナー指標・虹色ホログラム反射（`.card-tile__holo` / `.reveal-card__holo`）を追加。
+   - PC（fine pointer・reduced-motion 無効時）ホバー時のポインター追従 3D チルトを `BidCard.vue` へ実装。
+5. **席プレート・アバターベゼル・宝石ライフ**（`PlayerSeat.vue`, `PlayerAvatar.vue`, `LifeHearts.vue`, `MobilePlayerCarousel.vue`）
+   - `LifeHearts.vue` のフラット `♥` をファセットカット発光ルビー宝石（`.life-gem`）へ刷新（破壊・残存パルス演出と互換維持）。
+   - `PlayerSeat.vue` にコンパクトなカジノ名札プレート（`.seat-plate`）、`PlayerAvatar.vue` に鍛造金属ベゼル（`.avatar-bezel`）、`MobilePlayerCarousel.vue` に統一質感の席カード（`.mobile-seat-card`）を適用。
+6. **HEAT 炎上コア＆3D 立体操作ドック**（`CurrentBidDisplay.vue`, `BidControls.vue`, `GameMobileLayout.vue`, `src/styles/main.css`）
+   - 中央宣言を鍛造円形メダル（`.bid-core-orb`）＋4 段階 HEAT ピップバー（`.bid-heat-meter`）＋HEAT 上昇で燃え上がる炎オーラ（`.bid-core-fire`）＋メタリックゴールド数字（`.bid-num--metallic`）へ刷新。
+   - 操作ドック（`.bid-dock`）・凹型ステッパーカプセル（`.bid-stepper-capsule`）・立体押し込みキー（`.bid-step-btn`）・立体押し込み CTA（`.btn-gold` / `.btn-coyote` / `.btn-teal`）へ刷新。
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `index.html`, `tailwind.config.js` | `Outfit` フォント・`font-num` 定義追加 |
+| `src/styles/main.css` | Royal Fever トークン、3 層テーブル、スポットライト、3D カード＆ホロ反射、席プレート、ルビー宝石、HEAT 炎上コア、3D ボタン、reduced-motion 対応 |
+| `src/components/game/GameDesktopLayout.vue` | 3 層楕円テーブル構造＋コンパス透かし＋HEAT 回転リング |
+| `src/components/game/PlayerCircle.vue` | 手番席追従スポットライト（最短弧回転） |
+| `src/components/game/BidCard.vue` | 3D 物理カード装飾・コーナー指標・PC ホバー 3D チルト＆ホロ反射 |
+| `src/components/game/RevealCardTile.vue` | 3D 物理カード装飾・マイナス/ハーフ札ホイル・ホロ反射 |
+| `src/components/game/LifeHearts.vue` | ファセットカットのルビー宝石ライフ表示 |
+| `src/components/game/PlayerSeat.vue` | 席名札プレート（`.seat-plate`） |
+| `src/components/game/PlayerAvatar.vue` | 鍛造金属アバターベゼル（`.avatar-bezel`） |
+| `src/components/game/MobilePlayerCarousel.vue` | モバイル席カードの質感統一 |
+| `src/components/game/CurrentBidDisplay.vue` | HEAT ピップバー＋炎上コアメダル（`.bid-core-orb`） |
+| `src/components/game/BidControls.vue` | カプセル型ステッパー・立体押し込みキー・カジノドック |
+| `src/components/game/GameMobileLayout.vue` | 中央コアメダル向けモバイルステージ調整 |
+| `docs/work-log.md` | 本エントリ |
+
+### 明示的にやっていないこと
+- Phase V2 以降の要素（Canvas パーティクルホスト、ステッパー連打コンボ＆火花、宣言スマッシュのヒットストップ/カメラシェイク、COYOTE 3 本爪カットイン＆加算コンボ公開、ハイブリッド SFX、Home/Lobby 統一）
+- ゲームルール・`src/domain/game/`・Worker プロトコル・既存の `src/stores/localGame.ts` / `worker/*` の型エラー修正（Phase V1 スコープ外）
+
+### 確認結果
+- `npm test` — 30 files / 287 tests 全件パス
+- `npm run lint` — 0 errors（既存 3 warnings のみ、変更ファイル 0 warnings）
+- `npm run build` — 成功（PWA 生成含む）
+- `npm run typecheck` — 変更ファイルでの新規エラー 0 件（既存の `src/stores/localGame.ts` / `worker/*` の 4 件のみ変わらず）
+
+### 次に考えられる作業
+1. ブラウザで PC（FHD 10 人卓含む）・モバイル実機/DevTools の表示確認
+2. Phase V2（軽量 Canvas パーティクルホスト・ステッパー連打コンボ・宣言スマッシュ・特殊能力 FX 強化）へ進む
+
+
+## 2026-12-27 — 商用デザインリニューアル Phase V2（宣言スマッシュ＆マイクロ・ドーパミン）
+
+### 背景・目的
+- `docs/commercial-redesign-plan.md` の Phase V2 として、毎手番の数字操作・宣言確定・特殊能力発動に物理的な爽快感（パーティクル・カメラパンチ・ヒットストップ・キネティックスタンプ・空間スキル FX）を導入する。
+
+### 実施内容
+1. **軽量 Canvas 物理パーティクルホスト＆FX バス**（`src/utils/fxBus.ts` 新規, `src/components/common/FxParticleCanvas.vue` 新規）
+   - 常時砂塵／HEAT 連動の火の粉、物理スパーク爆発、紙吹雪を 1 枚の軽量フルビューポート `<canvas>` に統合。
+   - モバイル/coarse-pointer では粒子数・DPR を自動間引き、`prefers-reduced-motion: reduce` で完全停止、`document.hidden` 時は rAF を自動停止。
+2. **ステッパー連打コンボ**（`src/components/game/BidControls.vue`）
+   - `＋` / `+1` / `+5` の連打で 11 段階の上昇音程スケール、ボタン位置からのマイクロ火花バースト、ダイヤルのバネ跳ね（`.bid-value-readout--kick`）＋コンボ過熱グロー（`.bid-value-readout--hot`）を発火。
+3. **宣言スマッシュ＆カメラインパクト**（`src/components/game/CurrentBidDisplay.vue`, `src/views/GameView.vue`, `src/components/game/BidDeclareCutIn.vue`, `src/styles/main.css`）
+   - 宣言着弾時に中央メダル座標からティア連動（通常 / NICE / BIG / WILD / ×2）の物理スパーク放射とカメラズームパンチ（`.cam-punch`）を発火。WILD CALL 時は強シェイク（`.cam-smash`）＋クリムゾン画面閃光＋一瞬ヒットストップ（65ms）。
+   - `BidDeclareCutIn.vue` を斜体キネティックスタンプ叩きつけ演出＋スピードライン背景へ強化。
+4. **特殊能力 FX 強化**（`src/components/game/ExtraActionCutIn.vue`, `src/components/game/PlayerCircle.vue`, `src/components/game/GameDesktopLayout.vue`）
+   - `ExtraActionCutIn.vue` にスキル別 SVG オーバーレイ（ダブル落雷ボルト、リバース二重逆回転リング、ショット照準レティクル、ドロー紫閃カードウェーブ）と物理スパーク・カメラインパクトを追加。
+   - `PlayerCircle.vue` に盤面空間 FX（ショット／ドロー照準ビーム＆ターゲットロックオン、リバース全盤回転リング、ダブル中央サージ）を実装（Worker プロトコル非変更でローカル・オンライン両対応）。
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `src/utils/fxBus.ts` | クライアント専用 FX イベントバス（パーティクル・紙吹雪・カメラ衝撃） |
+| `src/components/common/FxParticleCanvas.vue` | 砂塵／火の粉・スパーク・紙吹雪統合 Canvas ホスト |
+| `src/components/game/BidControls.vue` | ステッパー連打コンボ音程・ダイヤル跳ね・ボタン火花 |
+| `src/components/game/CurrentBidDisplay.vue` | 宣言着弾スパーク＆カメラインパクト・WILD ヒットストップ連動 |
+| `src/components/game/BidDeclareCutIn.vue` | キネティックスタンプ＆スピードライン演出強化 |
+| `src/components/game/ExtraActionCutIn.vue` | ダブル落雷／リバース回転／ショット照準／ドロー SVG FX 強化 |
+| `src/components/game/PlayerCircle.vue` | 盤面空間スキル FX（照準ビーム・リバース回転リング・ダブルサージ） |
+| `src/components/game/GameDesktopLayout.vue` | `extraFx` を `PlayerCircle` へ受け渡し |
+| `src/views/GameView.vue` | `FxParticleCanvas`・カメラパンチ／シェイク／ヒットストップ・画面フラッシュ統合 |
+| `src/styles/main.css` | カメラ衝撃・フラッシュ・キネティックスタンプ・空間スキル FX・reduced-motion |
+| `tests/utils/fxBus.test.ts` | `fxBus` 単体テスト追加 |
+| `docs/work-log.md` | 本エントリ |
+
+### 明示的にやっていないこと
+- Phase V3 以降（COYOTE 3 本爪カットイン刷新・Balatro 式 1 枚ずつ加算コンボ公開、Phase V4 ハイブリッド SFX、Phase V5 ホーム／ロビー統一）
+
+### 確認結果
+- `npm test` — 31 files / 289 tests 全件パス
+- `npm run lint` — 0 errors（既存 3 warnings のみ）
+- `npm run build` — 成功（PWA 生成含む）
+- `npm run typecheck` — 変更ファイルの新規エラー 0 件（既存の 4 件のみ）
+
+### 次に考えられる作業
+1. ブラウザ（`http://localhost:5173/` CPU 対戦・`http://localhost:5173/game?mock=1`）で Phase V2 の操作感・火花・カメラシェイク・特殊能力 FX を確認
+2. Phase V3（COYOTE 3 本爪カットイン → Balatro 式「1 枚ずつ加算コンボ公開」）へ進む
+
+
+## 2026-12-27 — 商用デザインリニューアル Phase V3（COYOTE 3 本爪カットイン → Balatro 式ライブ加算コンボ公開）
+
+### 背景・目的
+- `docs/commercial-redesign-plan.md` の Phase V3 として、ゲーム最大のクライマックスであるチャレンジ（COYOTE!）→ カード公開 → 勝敗決着を、3 本爪対決カットインと Balatro 式「1 枚ずつ加算コンボ公開」へ刷新する。
+
+### 実施内容
+1. **ライブ加算コンボ演出プランナー**（`src/utils/resultShowdown.ts` 新規, `tests/utils/resultShowdown.test.ts` 新規）
+   - 公開データ（`RevealedCard[]` + `finalTotal`）から、他プレイヤー札の順次加算 → 自札の鼓動オープン → `MAX→0` による最大値札粉砕 → `×2` / `1/2` 倍率適用の演出ステップを純粋関数で生成。最終合計はドメイン確定値へ厳密収束。
+2. **COYOTE! 3 本爪対決カットイン刷新**（`CoyoteCutIn.vue`, `useChallengeReveal.ts`, `GameView.vue`, `useGameSession.ts`）
+   - 80ms ヒットストップ閃光＆強カメラシェイク → 3 本爪 SVG スラッシュ描画＋クリムゾン・ゴールドスパーク爆発 → 挑戦者 vs 宣言者の対決バンドスローズーム（約 2.45s、タップで即スキップ）へ刷新。
+   - 卓上公開時の `card_flip` 音程を枚数に応じて上昇させるよう調整。
+3. **卓上公開パネル＆公開カードタイルの拡張**（`CoyoteRevealPanel.vue`, `RevealCardTile.vue`）
+   - `CoyoteRevealPanel.vue` に挑戦者 VS 宣言者のカジノ対決ヘッダーとカード枠の質感統一を適用。
+   - `RevealCardTile.vue` にライブ集計中のバウンス強調（`scoring`）、自札オープン前の鼓動パルス（`heartbeat`）、`MAX→0` 粉砕クラック SVG＋`0` スタンプ（`shattered`）を追加。
+4. **ResultView の Balatro 式ライブ加算コンボ＆ルビー宝石ライフ化**（`ResultView.vue`, `src/styles/main.css`）
+   - `?` 引き直しオープン後、通常札を 1 枚ずつ跳ねさせながら音程上昇・カード位置からのマイクロ火花・`COMBO ×N` とともに合計をリアルタイム更新。
+   - 自札は鼓動タメのあとに 3D 反転オープン、`MAX→0` 発動時は該当最大値札を粉砕＋破片スパーク、`×2` 時は合計カウンターが炎上＆ヒットストップ、`1/2` 時は半減演出を実行。
+   - 最終激突で勝敗スラム＋紙吹雪シャワー＋ルビー宝石ライフ（`.life-gem` / `.life-gem--shattered`）表示。
+   - スキップボタン・`prefers-reduced-motion`・タブ非表示（`visibilitychange`）・既存 dedupe 再表示時は即座に最終状態（粉砕マーク含む）へ安全に収束。
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `src/utils/resultShowdown.ts` | Balatro 式加算コンボ公開ステップ生成・音程カーブ（純粋関数） |
+| `tests/utils/resultShowdown.test.ts` | `resultShowdown` 単体テスト |
+| `src/components/game/CoyoteCutIn.vue` | 3 本爪 SVG スラッシュ・挑戦者 vs 宣言者対決バンド・ヒットストップ＆スパーク |
+| `src/composables/useChallengeReveal.ts` | 宣言者アバター受け渡し・`card_flip` 上昇ピッチ |
+| `src/composables/useGameSession.ts` | モックチャレンジへの宣言者アバター受け渡し |
+| `src/views/GameView.vue` | `CoyoteCutIn` へ宣言者アバター渡し |
+| `src/components/game/CoyoteRevealPanel.vue` | 対決ピル＆カード枠質感統一 |
+| `src/components/game/RevealCardTile.vue` | `scoring` / `heartbeat` / `shattered`（クラック SVG＋0 スタンプ）対応 |
+| `src/views/ResultView.vue` | ライブ加算コンボ公開・`FxParticleCanvas`・カメラインパクト・ルビー宝石ライフ |
+| `src/styles/main.css` | 3 本爪・VS バンド・カード粉砕・鼓動・炎上カウンター・reduced-motion |
+| `docs/work-log.md` | 本エントリ |
+
+### 明示的にやっていないこと
+- Phase V4（ハイブリッド AudioBuffer ローダー・新 SFX ID 追加・`sfxSynth.ts` 磨き上げ・`public/sfx/README.md`）
+- Phase V5（HomeView / LobbyView 商用グレード統一＆総仕上げ）
+
+### 確認結果
+- `npm test` — 32 files / 292 tests 全件パス
+- `npm run lint` — 0 errors（既存 3 warnings のみ）
+- `npm run build` — 成功（PWA 生成含む）
+- `npm run typecheck` — 変更ファイルの新規エラー 0 件（既存の 4 件のみ）
+
+### 次に考えられる作業
+1. ブラウザで `http://localhost:5173/game?mock=1`（「コヨーテ！」押下）や `http://localhost:5173/result?mock=1`（右下の「全演出」ボタンで何度でも再生可）を確認
+2. Phase V4（ハイブリッド SFX エンジン：軽快シンセ磨き＋録音音源ローダー）へ進む
+
+
+## 2026-12-27 — 商用デザインリニューアル Phase V4（ハイブリッド SFX エンジン）
+
+### 背景・目的
+- `docs/commercial-redesign-plan.md` の Phase V4 として、「通常 UI は軽快・タイトなシンセ、見せ場は `public/sfx/` の録音音源があれば優先再生・未配置時は自動シンセフォールバック」となるハイブリッド SFX エンジンを構築する。
+
+### 実施内容
+1. **ハイブリッド AudioBuffer ローダー新設**（`src/audio/sfxSampleLoader.ts` 新規）
+   - `public/sfx/{id}.mp3` → `.ogg` の順で自動探索・デコードし、`AudioBuffer` をメモリキャッシュ。
+   - `playSampleBuffer()` で `AudioBufferSourceNode` による `playbackRate = pitch` 付き低遅延再生を提供。
+   - Cloudflare Pages (`_redirects`) / Vite dev の SPA フォールバック（HTTP 200 `text/html`）を Content-Type 検査（`isAcceptableAudioContentType`）で除外し、未配置 / 404 / デコード失敗はセッション内 1 回のみ判定してキャッシュ（通信スパム防止）。
+2. **新 SFX ID 追加＆カタログ拡張**（`src/audio/sfxTypes.ts`, `src/audio/index.ts`）
+   - `bid_wild` / `count_ping` / `special_shatter` / `special_boost` の 4 ID を追加（既存 ID の優先度・クールダウン・ダッキング契約は完全維持）。
+   - 録音差し替え推奨の見せ場 8 ID（`SAMPLE_SHOWCASE_IDS`: `coyote` / `card_flip` / `bid_wild` / `special_shatter` / `special_boost` / `result_slam` / `result_win` / `result_lose`）を定義。
+3. **SfxEngine ハイブリッド化＆ピークリミッター**（`src/audio/sfxEngine.ts`）
+   - `unlock()` 時にマスタバスへ軽量ピークリミッター（`DynamicsCompressorNode`）を挿入し、連打や加算コンボ時のデジタルクリップを防止。あわせて見せ場 ID をバックグラウンド先読み。
+   - `play()` はキャッシュ済み `AudioBuffer` があれば即座に録音再生（`source: 'sample'`）、未配置／読込中／失敗時は遅延ゼロで `sfxSynth.ts` に自動フォールバック（`source: 'synth'`）。テストの `dryRun` 時は通信・AudioContext 生成なし（`source: 'dry_run'`）。
+4. **`sfxSynth.ts` の軽快ブラッシュアップ＆新 ID 発火配線**（`src/audio/sfxSynth.ts`, `CurrentBidDisplay.vue`, `ResultView.vue`）
+   - 重い残響や長いブラスを避け、ホワイトノイズバッファの `WeakMap` 再利用＋フィルタ付き打音で全 15 ID をタイトに再チューニング（カジノチップクリック `ui_tick`、木製バンパー `ui_boundary`、3 本爪スラッシュ連動 `coyote`、ガラス粉砕 `special_shatter`、倍率チャージ `special_boost`、上昇スコア音 `count_ping`、WILD スマッシュ `bid_wild` 等）。
+   - `CurrentBidDisplay.vue` の WILD CALL を `bid_wild` に、`ResultView.vue` の加算カウントを `count_ping`・自札前鼓動を `timer_pulse`・`MAX→0` を `special_shatter`・`×2`/`1/2` を `special_boost` に接続。
+5. **配置ガイド＆単体テスト整備**（`public/sfx/README.md`, `tests/audio/sfxSampleLoader.test.ts`, `tests/audio/sfxEngine.test.ts`, `tests/audio/sfxPolicy.test.ts`）
+   - `public/sfx/README.md` に命名規則・見せ場 ID 表・推奨尺（50ms〜1.2s）・頭出し 0ms・音量目安（-1 dBTP / -14〜-12 LUFS）を明記。
+   - `.mp3` / `.ogg` フォールバック・SPA HTML 拒否・デコード失敗キャッシュ・重複ロード抑止・ハイブリッド録音優先 vs シンセフォールバック・全 15 ID の合成テストを追加。
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `src/audio/sfxSampleLoader.ts` | ハイブリッド `AudioBuffer` ローダー＆低遅延サンプル再生（新規） |
+| `src/audio/sfxTypes.ts` | 新 4 ID（`bid_wild` / `count_ping` / `special_shatter` / `special_boost`）・`SAMPLE_SHOWCASE_IDS` 追加 |
+| `src/audio/sfxEngine.ts` | ハイブリッド再生・見せ場先読み・軽量ピークリミッター・テストフック拡張 |
+| `src/audio/sfxSynth.ts` | 全 15 ID の軽快・タイトな商用シンセ再チューニング＋ノイズバッファ再利用 |
+| `src/audio/index.ts` | `SfxSampleLoader` / `SAMPLE_SHOWCASE_IDS` / `SfxPlaySource` 等を公開 |
+| `src/components/game/CurrentBidDisplay.vue` | WILD CALL 時に `bid_wild` を発火 |
+| `src/views/ResultView.vue` | 加算コンボ／鼓動／`MAX→0`／`×2`・`1/2` を新 SFX ID へ接続 |
+| `public/sfx/README.md` | 録音 SFX アセット差し替えガイド（新規） |
+| `tests/audio/sfxSampleLoader.test.ts` | サンプルローダー単体テスト（新規） |
+| `tests/audio/sfxEngine.test.ts` | ハイブリッド録音優先・シンセフォールバック・全 15 ID 再生テスト追加 |
+| `tests/audio/sfxPolicy.test.ts` | 新 4 ID の優先度・ダッキング検証追加 |
+| `docs/work-log.md` | 本エントリ |
+
+### 明示的にやっていないこと
+- 録音音声ファイル本体（`.mp3` / `.ogg`）の同梱（任意で `public/sfx/` へドロップするだけで自動有効化）
+- Phase V5（HomeView / LobbyView の商用グレード統一＆モバイル/FHD 密度検証・`docs/ui-mock.md` 同期）
+
+### 確認結果
+- `npm test` — 33 files / 303 tests 全件パス
+- `npm run lint` — 0 errors（既存 3 warnings のみ、変更ファイル 0 warnings）
+- `npm run build` — 成功（PWA 生成含む）
+- `npm run typecheck` — 変更ファイルの新規エラー 0 件（既存の `src/stores/localGame.ts` / `worker/*` の 4 件のみ変わらず）
+
+### 次に考えられる作業
+1. ブラウザで `http://localhost:5173/game?mock=1`（ステッパー連打・WILD 宣言・COYOTE!）や `http://localhost:5173/result?mock=1`（加算コンボ・`MAX→0`・`×2`）の音質・キレを試聴確認
+2. 必要なら見せ場用の `.mp3` を `public/sfx/` へ配置して録音差し替えを確認
+3. Phase V5（ホーム画面・ロビー画面の商用グレード統一＆総仕上げ）へ進む
+
+
+## 2026-12-27 — 商用デザインリニューアル Phase V5（ホーム・ロビー統一＆総仕上げ）
+
+### 背景・目的
+- `docs/commercial-redesign-plan.md` の最終フェーズ（Phase V5）として、HomeView・LobbyView・AppLogo・AppHeader を「案A Royal Fever（月夜カジノ×砂漠）」商用グレードへ統一し、アプリ起動から対戦・リザルトまで一貫した質感に仕上げる。
+
+### 実施内容
+1. **鍛造真鍮ロゴオーブ＆ヘッダー統一**（`src/components/common/AppLogo.vue`, `src/components/common/AppHeader.vue`, `src/styles/main.css`）
+   - `AppLogo.vue` に鍛造真鍮リム（`.rf-logo-orb`）・メタリックゴールド文字（`.rf-wordmark`）と、ホーム向け `hero` モード（発光ハロー `.rf-logo-orb__halo`、`prefers-reduced-motion` で停止）を追加。
+   - `AppHeader.vue` にベルベット＆真鍮ヘアライン（`.rf-app-header`）を適用し、高さを変えずに全画面クロムを統一。
+2. **HomeView の商用グレード統一**（`src/views/HomeView.vue`, `src/components/common/AvatarPicker.vue`）
+   - 背景に `FxParticleCanvas`（常時砂塵パーティクル、モバイル自動間引き・`prefers-reduced-motion` で停止）を統合。
+   - ヒーロー帯に真鍮アイブロー（`.rf-hero-eyebrow`）＋ `<AppLogo size="lg" hero />` を配置しつつ、SP / FHD で CTA がファーストビューに収まるコンパクトな縦リズムを維持。
+   - プロフィール／ルーム作成（`.rf-surface--hero`）／ルーム参加（`.rf-surface`＋凹型コード入力 `.rf-code-input`）／再接続バナー（`.rf-surface--emerald`）をモバイル GPU 安全（`backdrop-filter` 非依存の濃色グラデ）な Royal Fever カードへ刷新。
+   - 主要 CTA 押下時のマイクロ火花（`emitParticleBurst`）と軽快なクリック音（`playSfx('ui_tick')`）を接続。
+3. **LobbyView の商用グレード統一**（`src/views/LobbyView.vue`）
+   - 背景に `FxParticleCanvas`（全員準備完了時は `heat="warm"` 連動）を統合。
+   - 横長コードヒーロー（`.rf-lobby-hero`＋凹型コードプレート `.rf-code-plate`）を刷新し、コピーボタンに粒子＆SFX フィードバックを追加。
+   - 席カードを鍛造ベルベットフレーム（`.rf-lobby-seat`）・準備完了エメラルド発光（`.rf-lobby-seat--ready`＋発光チェック `.rf-ready-badge`）・空席スロット（`.rf-lobby-seat--empty`）へ刷新。
+   - 設定サマリータグ（`.rf-setting-tag`）と下固定操作ドック（`.rf-lobby-dock`・開始可能時の `.rf-start-ready` パルス）を統一。
+4. **ドキュメント同期**（`docs/ui-mock.md`）
+   - Phase V1–V5 完了後の画面構成・デザインシステム・ハイブリッド SFX・Canvas FX ホストを反映。
+
+### 主なパス変更
+| パス | 内容 |
+|------|------|
+| `src/styles/main.css` | Phase V5 向け `.rf-app-header` / `.rf-logo-orb` / `.rf-wordmark` / `.rf-surface*` / `.rf-lobby-*` / `.rf-setting-tag` / `reduced-motion` 追加 |
+| `src/components/common/AppLogo.vue` | 鍛造真鍮ロゴオーブ・メタリックロゴ・`hero` 発光ハロー追加 |
+| `src/components/common/AppHeader.vue` | `.rf-app-header` 適用 |
+| `src/components/common/AvatarPicker.vue` | コンパクトポートレート枠の質感・ホバー微調整 |
+| `src/views/HomeView.vue` | `FxParticleCanvas`・ヒーローロゴ・Royal Fever カード群・CTA マイクロ火花＆SFX |
+| `src/views/LobbyView.vue` | `FxParticleCanvas`・横長コードヒーロー・高級席カード＆準備完了エメラルド発光・設定タグ＆下部ドック統一 |
+| `docs/ui-mock.md` | Phase V1–V5 完了後の UI 仕様へ同期 |
+| `docs/work-log.md` | 本エントリ |
+
+### 明示的にやっていないこと
+- 実機/ヘッドレスブラウザ（Playwright 未導入環境）での自動スクショ計測（`page-scroll` / `page-fixed`・SP/FHD max-width・`safe-bottom` 契約および `prefers-reduced-motion` / coarse-pointer ガードレールを構造面で維持）
+- 既存の `src/stores/localGame.ts` / `worker/*` の未修正型エラー（4 件）
+
+### 確認結果
+- `npm test` — 33 files / 303 tests 全件パス
+- `npm run lint` — 0 errors（既存 3 warnings のみ、変更ファイル 0 warnings）
+- `npm run build` — 成功（PWA 生成含む）
+- `npm run typecheck` — 変更ファイルの新規エラー 0 件（既存の 4 件のみ変わらず）
+
+### 次に考えられる作業
+1. ブラウザで `/`（ホーム）・`/lobby`（待機ロビー）・`/game?mock=1`（対戦卓）・`/result?mock=1`（Balatro 式加算コンボ公開）を通し確認
+2. 必要なら見せ場用の録音音源（`.mp3`）を `public/sfx/` へ配置して試聴・微調整
+3. 問題なければ Phase V1〜V5 の変更をコミット

@@ -33,6 +33,7 @@ export default {
       fontFamily: {
         sans: ['"Noto Sans JP"', 'system-ui', 'sans-serif'],
         display: ['Cinzel', '"Noto Sans JP"', 'serif'],
+        num: ['Outfit', 'Cinzel', '"Noto Sans JP"', 'sans-serif'],
       },
       boxShadow: {
         gold: '0 0 0 1px rgba(201, 168, 76, 0.35), 0 8px 24px rgba(0,0,0,0.45)',

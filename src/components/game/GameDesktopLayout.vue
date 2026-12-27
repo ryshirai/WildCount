@@ -13,7 +13,7 @@ import type { StampId } from '@/online/stamps'
 import type { AvatarAssetId } from '@/localGame/avatarCatalog'
 import type { ChatMessage } from '@/online/protocol'
 import type { GameViewModel } from '@/mappers/toGameView'
-import type { TableDramaState } from '@/composables/useGameSession'
+import type { ExtraFxState, TableDramaState } from '@/composables/useGameSession'
 import {
   useIsShortDesktop,
   useIsTabletWidth,
@@ -82,6 +82,8 @@ const props = defineProps<{
   }
   /** D1 table drama (HEAT / RALLY) */
   tableDrama?: TableDramaState | null
+  /** Phase V2: active special-skill FX for spatial board visuals */
+  extraFx?: ExtraFxState
 }>()
 
 /**
@@ -285,19 +287,70 @@ const emit = defineEmits<{
         <div
           class="relative flex min-h-0 flex-1 items-center justify-center px-0.5 py-0 sm:px-1"
         >
-          <!-- Table felt: primary stage under seats / bid -->
+          <!-- 3-layer luxury casino table: forged brass rim -> dark wood cushion -> woven emerald felt -->
           <div
-            class="game-table-felt pointer-events-none absolute z-0"
+            class="game-table-shell pointer-events-none absolute z-0"
             :class="
               tableDrama && tableDrama.heat !== 'none'
-                ? `game-table-felt--heat-${tableDrama.heat}`
+                ? `game-table-shell--heat-${tableDrama.heat}`
                 : ''
             "
             aria-hidden="true"
-          />
+          >
+            <div class="game-table-wood">
+              <div
+                class="game-table-felt"
+                :class="
+                  tableDrama && tableDrama.heat !== 'none'
+                    ? `game-table-felt--heat-${tableDrama.heat}`
+                    : ''
+                "
+              >
+                <div class="game-table-weave" />
+                <svg
+                  class="game-table-compass"
+                  viewBox="0 0 240 240"
+                  fill="none"
+                >
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r="104"
+                    stroke="currentColor"
+                    stroke-width="0.9"
+                    stroke-dasharray="3 5"
+                    opacity="0.45"
+                  />
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r="76"
+                    stroke="currentColor"
+                    stroke-width="1"
+                    opacity="0.35"
+                  />
+                  <path
+                    d="M120 12 L131 109 L228 120 L131 131 L120 228 L109 131 L12 120 L109 109 Z"
+                    stroke="currentColor"
+                    stroke-width="1"
+                    fill="currentColor"
+                    fill-opacity="0.06"
+                    opacity="0.55"
+                  />
+                  <path
+                    d="M44 44 L114 114 M196 44 L126 114 M196 196 L126 126 M44 196 L114 126"
+                    stroke="currentColor"
+                    stroke-width="0.9"
+                    opacity="0.35"
+                  />
+                </svg>
+                <div class="game-table-energy-ring" />
+              </div>
+            </div>
+          </div>
 
           <div
-            class="pointer-events-none absolute inset-0 z-[1] flex flex-col items-center justify-center"
+            class="pointer-events-none absolute inset-0 z-[2] flex flex-col items-center justify-center"
           >
             <TurnClockDisplay
               v-if="turnClock && !awaitingResultView"
@@ -321,6 +374,7 @@ const emit = defineEmits<{
             :last-bidder-id="tableDrama?.lastBidderId"
             :current-turn-player-id="tableDrama?.currentTurnPlayerId"
             :trail-key="tableDrama?.bidCount"
+            :extra-fx="extraFx"
             class="relative z-10 h-full w-full"
           />
 

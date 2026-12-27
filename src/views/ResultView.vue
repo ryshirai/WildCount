@@ -14,11 +14,21 @@ import { useLocalGameStore } from '@/stores/localGame'
 import { useOnlineGameStore } from '@/stores/onlineGame'
 import AppHeader from '@/components/common/AppHeader.vue'
 import FxConfetti from '@/components/common/FxConfetti.vue'
+import FxParticleCanvas from '@/components/common/FxParticleCanvas.vue'
 import MockBadge from '@/components/common/MockBadge.vue'
 import PlayerAvatar from '@/components/game/PlayerAvatar.vue'
 import RevealCardTile from '@/components/game/RevealCardTile.vue'
 import { allowLocalPlay, allowUiMock } from '@/config/runtime'
 import type { ResultMock } from '@/types/game'
+import {
+  emitCameraImpact,
+  emitConfettiShower,
+  emitParticleBurst,
+  onCameraImpact,
+  type CameraImpactEvent,
+  type ScreenFlashTone,
+} from '@/utils/fxBus'
+import { buildShowdownPlan, showdownStepPitch } from '@/utils/resultShowdown'
 import {
   coyoteChallengeKey,
   getCoyoteDramaContext,
@@ -27,7 +37,6 @@ import {
 } from '@/utils/coyoteDramaContext'
 import {
   buildSimpleCalcSummary,
-  cardRevealStaggerMs,
   classifyMargin,
   classifyRareTags,
   comparisonOperator,
@@ -266,8 +275,61 @@ const holdingBeforeSlam = ref(false)
 const openFaceKeys = ref<Set<string>>(new Set())
 const zoomingKey = ref<string | null>(null)
 const redrawOpensDone = ref(true)
-/** How many non-mystery cards have staggered in */
-const cardsRevealedCount = ref(0)
+/** Phase V3: Balatro-style live scoring showdown state */
+const revealedCardSet = ref<Set<number>>(new Set())
+const scoringCardIndex = ref<number | null>(null)
+const heartbeatCardIndex = ref<number | null>(null)
+const shatteredCardSet = ref<Set<number>>(new Set())
+const liveCallout = ref<string | null>(null)
+const liveCalloutTone = ref<'gold' | 'self' | 'shatter' | 'boost' | 'half'>('gold')
+const liveComboCount = ref(0)
+const counterBlazing = ref(false)
+const totalPopKey = ref(0)
+const cardItemEls = ref<Record<number, HTMLElement | null>>({})
+
+/** Camera punch / screen flash on ResultView (matches GameView V2 feel) */
+const camClass = ref<'cam-punch' | 'cam-smash' | null>(null)
+const hitstopActive = ref(false)
+const screenFlash = ref<{ key: number; tone: ScreenFlashTone } | null>(null)
+let camTimer: ReturnType<typeof setTimeout> | null = null
+let hitstopTimer: ReturnType<typeof setTimeout> | null = null
+let flashTimer: ReturnType<typeof setTimeout> | null = null
+let flashSeq = 0
+let unsubImpact: (() => void) | null = null
+
+function setCardItemEl(index: number, el: unknown) {
+  if (el instanceof HTMLElement) {
+    cardItemEls.value[index] = el
+  } else {
+    delete cardItemEls.value[index]
+  }
+}
+
+function coordsForCard(index: number): { x: number; y: number } {
+  const el = cardItemEls.value[index]
+  if (el) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) {
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    }
+  }
+  return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.48 }
+}
+
+const comboHeat = computed(() => {
+  if (counterBlazing.value) return 'wild' as const
+  if (scoringCardIndex.value != null && liveComboCount.value >= 4) {
+    return 'danger' as const
+  }
+  if (scoringCardIndex.value != null) return 'heating' as const
+  return 'none' as const
+})
+
+const showdownPlan = computed(() => {
+  const r = result.value
+  if (!r) return null
+  return buildShowdownPlan(r.cards, r.finalTotal)
+})
 
 let stepTimers: ReturnType<typeof setTimeout>[] = []
 let holdTimer: ReturnType<typeof setTimeout> | null = null
@@ -275,16 +337,18 @@ let openTimers: ReturnType<typeof setTimeout>[] = []
 let countRaf = 0
 const resultDeduper = getCoyoteSequenceDeduper()
 
-const REDRAW_OPEN_START_MS = 280
-const REDRAW_OPEN_TOTAL_MS = 1600
+const REDRAW_OPEN_START_MS = 240
+const REDRAW_OPEN_TOTAL_MS = 1480
 const REDRAW_OPEN_FACE_MS = Math.round(REDRAW_OPEN_TOTAL_MS * 0.24)
-const REDRAW_OPEN_STAGGER_MS = REDRAW_OPEN_TOTAL_MS + 100
-const REDRAW_OPEN_HOLD_MS = 200
-const BID_REVEAL_MS = 180
-const OP_REVEAL_MS = 320
-const COUNT_UP_MS_BASE = 620
-const COUNT_UP_MS_SLOW = 820
-const CARD_STAGGER_START_MS = 80
+const REDRAW_OPEN_STAGGER_MS = REDRAW_OPEN_TOTAL_MS + 90
+const REDRAW_OPEN_HOLD_MS = 160
+const BID_REVEAL_MS = 140
+const STEP_ADD_MS = 210
+const STEP_SELF_HEARTBEAT_MS = 420
+const STEP_SELF_OPEN_MS = 420
+const STEP_MAX0_MS = 620
+const STEP_DOUBLE_MS = 640
+const STEP_HALF_MS = 560
 
 function cardKey(card: ResultMock['cards'][number], index: number): string {
   return `${card.playerId}:${index}`
@@ -334,11 +398,37 @@ function isRedrawStripActive(
   return true
 }
 
-const countUpMs = computed(() =>
-  marginTier.value === 'exact' || marginTier.value === 'clutch'
-    ? COUNT_UP_MS_SLOW
-    : COUNT_UP_MS_BASE,
-)
+function handleCameraImpact(ev: CameraImpactEvent) {
+  if (prefersReducedMotion()) return
+  camClass.value = null
+  if (camTimer) clearTimeout(camTimer)
+  requestAnimationFrame(() => {
+    camClass.value = ev.intensity === 'smash' ? 'cam-smash' : 'cam-punch'
+    camTimer = setTimeout(
+      () => {
+        camClass.value = null
+        camTimer = null
+      },
+      ev.intensity === 'smash' ? 560 : 350,
+    )
+  })
+  if (ev.hitstopMs && ev.hitstopMs > 0) {
+    hitstopActive.value = true
+    if (hitstopTimer) clearTimeout(hitstopTimer)
+    hitstopTimer = setTimeout(() => {
+      hitstopActive.value = false
+      hitstopTimer = null
+    }, Math.min(110, ev.hitstopMs))
+  }
+  if (ev.flash) {
+    if (flashTimer) clearTimeout(flashTimer)
+    screenFlash.value = { key: ++flashSeq, tone: ev.flash }
+    flashTimer = setTimeout(() => {
+      screenFlash.value = null
+      flashTimer = null
+    }, 460)
+  }
+}
 
 function prefersReducedMotion(): boolean {
   return (
@@ -403,6 +493,7 @@ function snapToFinalVerdict(playSfxOnReveal = false) {
   snapAllRedrawFacesOpen()
   const r = result.value
   if (!r) return
+  const plan = showdownPlan.value
   showBidReveal.value = true
   showOpReveal.value = true
   calcDone.value = true
@@ -411,88 +502,58 @@ function snapToFinalVerdict(playSfxOnReveal = false) {
   showConfetti.value = true
   showVignette.value = true
   holdingBeforeSlam.value = false
-  cardsRevealedCount.value = r.cards.length
+  scoringCardIndex.value = null
+  heartbeatCardIndex.value = null
+  liveCallout.value = null
+  counterBlazing.value = false
+  revealedCardSet.value = new Set(r.cards.map((_, i) => i))
+  shatteredCardSet.value = new Set(plan?.shatteredIndices ?? [])
   showAllCards.value = r.cards.length > CARD_COLLAPSE_AT
   if (playSfxOnReveal) playVerdictSfx()
 }
 
-function animateTotalTo(target: number) {
-  if (countRaf) cancelAnimationFrame(countRaf)
-  totalRevealDone.value = false
-  if (prefersReducedMotion()) {
-    displayTotal.value = target
-    totalRevealDone.value = true
-    showConfetti.value = true
-    showVignette.value = true
-    playVerdictSfx()
-    scheduleCardStagger()
-    return
-  }
+function finalizeVerdictSlam() {
+  const r = result.value
+  if (!r) return
+  scoringCardIndex.value = null
+  heartbeatCardIndex.value = null
+  liveCallout.value = null
+  revealedCardSet.value = new Set(r.cards.map((_, i) => i))
+  displayTotal.value = r.finalTotal
+  totalPopKey.value += 1
+  calcDone.value = true
+  totalRevealDone.value = true
+  showConfetti.value = true
+  showVignette.value = true
+  playVerdictSfx()
 
-  const start = performance.now()
-  const from = 0
-  const span = target - from
-  const duration = countUpMs.value
-
-  function frame(now: number) {
-    const t = Math.min(1, (now - start) / duration)
-    const eased = 1 - (1 - t) ** 3
-    displayTotal.value = Math.round(from + span * eased)
-    if (t < 1) {
-      countRaf = requestAnimationFrame(frame)
+  if (!prefersReducedMotion() && !isTabHidden()) {
+    emitCameraImpact({
+      intensity: 'smash',
+      flash: selfIsLoser.value ? 'crimson' : 'gold',
+    })
+    if (selfIsLoser.value && !localMeta.value.isGameOver) {
+      emitParticleBurst({
+        count: 52,
+        palette: 'ruby',
+        speed: 10,
+      })
     } else {
-      displayTotal.value = target
-      totalRevealDone.value = true
-      showConfetti.value = true
-      showVignette.value = true
-      countRaf = 0
-      playVerdictSfx()
-      scheduleCardStagger()
+      emitConfettiShower({
+        count: localMeta.value.isGameOver ? 130 : 90,
+      })
     }
   }
-  countRaf = requestAnimationFrame(frame)
 }
 
-function scheduleCardStagger() {
-  const r = result.value
-  if (!r) return
-  if (prefersReducedMotion() || isTabHidden()) {
-    cardsRevealedCount.value = r.cards.length
-    return
-  }
-  const stagger = cardRevealStaggerMs(marginTier.value)
-  cardsRevealedCount.value = 0
-  for (let i = 0; i < r.cards.length; i++) {
-    const t = setTimeout(() => {
-      cardsRevealedCount.value = i + 1
-    }, CARD_STAGGER_START_MS + i * stagger)
-    stepTimers.push(t)
-  }
-}
-
-function onComparisonReady() {
-  calcDone.value = true
-  const r = result.value
-  if (!r) return
-
-  if (isTabHidden() || prefersReducedMotion()) {
-    animateTotalTo(r.finalTotal)
-    return
-  }
-
-  clearHoldTimer()
-  holdingBeforeSlam.value = true
-  const holdMs = preSlamHoldMs(marginTier.value)
-  holdTimer = setTimeout(() => {
-    holdTimer = null
-    holdingBeforeSlam.value = false
-    animateTotalTo(r.finalTotal)
-  }, holdMs)
-}
-
-/** Bid → operator → hold → total count-up */
+/**
+ * Phase V3: Balatro-style live scoring showdown.
+ * Bid appears → cards tally one-by-one with ascending pitch →
+ * self forehead heartbeat 3D flip → MAX→0 shatter → ×2 / 1/2 blaze →
+ * final verdict clash + ruby gem shatter + confetti.
+ */
 function runComparisonSequence() {
-  clearHoldTimer()
+  clearStepTimers()
   showBidReveal.value = false
   showOpReveal.value = false
   calcDone.value = false
@@ -501,32 +562,229 @@ function runComparisonSequence() {
   totalRevealDone.value = false
   displayTotal.value = null
   holdingBeforeSlam.value = false
-  cardsRevealedCount.value = 0
+  revealedCardSet.value = new Set()
+  scoringCardIndex.value = null
+  heartbeatCardIndex.value = null
+  shatteredCardSet.value = new Set()
+  liveCallout.value = null
+  liveComboCount.value = 0
+  counterBlazing.value = false
 
   const r = result.value
-  if (!r) return
+  const plan = showdownPlan.value
+  if (!r || !plan) return
 
   if (prefersReducedMotion() || isTabHidden()) {
-    showBidReveal.value = true
-    showOpReveal.value = true
-    onComparisonReady()
+    snapToFinalVerdict(true)
     return
   }
 
+  // Reveal all cards that won't be individually flipped if any exist after ? open
   const tBid = setTimeout(() => {
     showBidReveal.value = true
+    displayTotal.value = 0
+    liveCallout.value = 'カード集計スタート！'
+    liveCalloutTone.value = 'gold'
   }, BID_REVEAL_MS)
   stepTimers.push(tBid)
 
+  let elapsed = BID_REVEAL_MS + 220
+  let comboIdx = 0
+
+  for (const step of plan.steps) {
+    if (step.kind === 'add') {
+      const myCombo = comboIdx++
+      const at = elapsed
+      const t = setTimeout(() => {
+        const nextSet = new Set(revealedCardSet.value)
+        nextSet.add(step.cardIndex)
+        revealedCardSet.value = nextSet
+        scoringCardIndex.value = step.cardIndex
+        displayTotal.value = step.runningTotal
+        totalPopKey.value += 1
+        liveComboCount.value = myCombo + 1
+        liveCallout.value = step.callout
+        liveCalloutTone.value = 'gold'
+
+        if (!isTabHidden()) {
+          playSfx('count_ping', {
+            pitch: showdownStepPitch(myCombo),
+            force: true,
+          })
+          const pt = coordsForCard(step.cardIndex)
+          emitParticleBurst({
+            x: pt.x,
+            y: pt.y,
+            count: step.delta >= 10 || step.delta <= -5 ? 20 : 11,
+            palette: step.delta < 0 ? 'ruby' : 'gold',
+            speed: 5.8,
+            gravity: 0.24,
+          })
+        }
+      }, at)
+      stepTimers.push(t)
+      elapsed += STEP_ADD_MS
+    } else if (step.kind === 'self_add') {
+      const myCombo = comboIdx++
+      const atBeat = elapsed
+      // Beat 1: Heartbeat anticipation on self forehead card
+      const tBeat = setTimeout(() => {
+        scoringCardIndex.value = null
+        heartbeatCardIndex.value = step.cardIndex
+        liveCallout.value = 'あなたの額札オープン…！'
+        liveCalloutTone.value = 'self'
+        if (!isTabHidden()) {
+          playSfx('timer_pulse', { pitch: 1.05, gain: 0.9, force: true })
+        }
+      }, atBeat)
+      stepTimers.push(tBeat)
+      elapsed += STEP_SELF_HEARTBEAT_MS
+
+      // Beat 2: 3D flip open + burst
+      const atOpen = elapsed
+      const tOpen = setTimeout(() => {
+        heartbeatCardIndex.value = null
+        const nextSet = new Set(revealedCardSet.value)
+        nextSet.add(step.cardIndex)
+        revealedCardSet.value = nextSet
+        scoringCardIndex.value = step.cardIndex
+        displayTotal.value = step.runningTotal
+        totalPopKey.value += 1
+        liveComboCount.value = myCombo + 1
+        liveCallout.value = step.callout
+        liveCalloutTone.value = 'self'
+        if (!isTabHidden()) {
+          playSfx('card_flip', { pitch: 1.18, force: true })
+          const pt = coordsForCard(step.cardIndex)
+          emitParticleBurst({
+            x: pt.x,
+            y: pt.y,
+            count: 34,
+            palette: 'cyan',
+            speed: 8.5,
+          })
+          emitCameraImpact({ intensity: 'punch', flash: 'cyan' })
+        }
+      }, atOpen)
+      stepTimers.push(tOpen)
+      elapsed += STEP_SELF_OPEN_MS
+    } else if (step.kind === 'max_to_zero') {
+      const at = elapsed
+      const t = setTimeout(() => {
+        const nextSet = new Set(revealedCardSet.value)
+        nextSet.add(step.cardIndex)
+        revealedCardSet.value = nextSet
+        scoringCardIndex.value = step.cardIndex
+
+        const nextShatter = new Set(shatteredCardSet.value)
+        for (const sIdx of step.shatteredIndices) {
+          nextShatter.add(sIdx)
+        }
+        shatteredCardSet.value = nextShatter
+
+        displayTotal.value = step.runningTotal
+        totalPopKey.value += 1
+        liveCallout.value = step.callout
+        liveCalloutTone.value = 'shatter'
+
+        if (!isTabHidden()) {
+          playSfx('special_shatter', { force: true })
+          if (step.shatteredIndices.length > 0) {
+            emitCameraImpact({ intensity: 'punch', flash: 'crimson' })
+            for (const sIdx of step.shatteredIndices) {
+              const pt = coordsForCard(sIdx)
+              emitParticleBurst({
+                x: pt.x,
+                y: pt.y,
+                count: 32,
+                palette: 'ruby',
+                speed: 9.5,
+              })
+            }
+          }
+        }
+      }, at)
+      stepTimers.push(t)
+      elapsed += STEP_MAX0_MS
+    } else if (step.kind === 'double') {
+      const at = elapsed
+      const t = setTimeout(() => {
+        const nextSet = new Set(revealedCardSet.value)
+        nextSet.add(step.cardIndex)
+        revealedCardSet.value = nextSet
+        scoringCardIndex.value = step.cardIndex
+        counterBlazing.value = true
+        displayTotal.value = step.runningTotal
+        totalPopKey.value += 1
+        liveCallout.value = step.callout
+        liveCalloutTone.value = 'boost'
+
+        if (!isTabHidden()) {
+          playSfx('special_boost', { pitch: 1.12, force: true })
+          const pt = coordsForCard(step.cardIndex)
+          emitParticleBurst({
+            x: pt.x,
+            y: pt.y,
+            count: 64,
+            palette: 'cyan',
+            speed: 11.5,
+          })
+          emitCameraImpact({
+            intensity: 'smash',
+            flash: 'cyan',
+            hitstopMs: 55,
+          })
+        }
+      }, at)
+      stepTimers.push(t)
+      elapsed += STEP_DOUBLE_MS
+    } else if (step.kind === 'half') {
+      const at = elapsed
+      const t = setTimeout(() => {
+        const nextSet = new Set(revealedCardSet.value)
+        nextSet.add(step.cardIndex)
+        revealedCardSet.value = nextSet
+        scoringCardIndex.value = step.cardIndex
+        displayTotal.value = step.runningTotal
+        totalPopKey.value += 1
+        liveCallout.value = step.callout
+        liveCalloutTone.value = 'half'
+
+        if (!isTabHidden()) {
+          playSfx('special_boost', { pitch: 0.68, force: true })
+          const pt = coordsForCard(step.cardIndex)
+          emitParticleBurst({
+            x: pt.x,
+            y: pt.y,
+            count: 40,
+            palette: 'cyan',
+            speed: 9,
+          })
+          emitCameraImpact({ intensity: 'punch', flash: 'cyan' })
+        }
+      }, at)
+      stepTimers.push(t)
+      elapsed += STEP_HALF_MS
+    }
+  }
+
+  // Final showdown clash: operator reveal + brief dramatic hold → verdict slam
   const tOp = setTimeout(() => {
+    scoringCardIndex.value = null
+    heartbeatCardIndex.value = null
     showOpReveal.value = true
-  }, OP_REVEAL_MS)
+    holdingBeforeSlam.value = true
+    liveCallout.value = '勝敗判定！'
+    liveCalloutTone.value = 'gold'
+  }, elapsed + 80)
   stepTimers.push(tOp)
 
-  const tGo = setTimeout(() => {
-    onComparisonReady()
-  }, OP_REVEAL_MS + 200)
-  stepTimers.push(tGo)
+  const holdMs = Math.min(420, Math.max(220, Math.round(preSlamHoldMs(marginTier.value) * 0.75)))
+  const tVerdict = setTimeout(() => {
+    holdingBeforeSlam.value = false
+    finalizeVerdictSlam()
+  }, elapsed + 80 + holdMs)
+  stepTimers.push(tVerdict)
 }
 
 function runRedrawOpenSequence(then: () => void) {
@@ -596,7 +854,13 @@ function runCalcSequence() {
   openFaceKeys.value = new Set()
   zoomingKey.value = null
   redrawOpensDone.value = !hasRedrawOpens.value
-  cardsRevealedCount.value = 0
+  revealedCardSet.value = new Set()
+  scoringCardIndex.value = null
+  heartbeatCardIndex.value = null
+  shatteredCardSet.value = new Set()
+  liveCallout.value = null
+  liveComboCount.value = 0
+  counterBlazing.value = false
   showAllCards.value = false
   showCalcDetails.value = false
 
@@ -735,7 +999,19 @@ function cardEmphasis(card: ResultMock['cards'][number]) {
 }
 
 function isCardVisible(index: number): boolean {
-  return cardsRevealedCount.value > index || totalRevealDone.value
+  return revealedCardSet.value.has(index) || totalRevealDone.value
+}
+
+function isCardScoring(index: number): boolean {
+  return scoringCardIndex.value === index
+}
+
+function isCardHeartbeat(index: number): boolean {
+  return heartbeatCardIndex.value === index
+}
+
+function isCardShattered(index: number): boolean {
+  return shatteredCardSet.value.has(index)
 }
 
 /** Heart row: before → after (filled + lost) */
@@ -772,7 +1048,15 @@ watch(
   { immediate: true },
 )
 
+function onResultVisibilityChange() {
+  if (document.hidden && sequenceBusy.value) {
+    snapToFinalVerdict(false)
+  }
+}
+
 onMounted(() => {
+  unsubImpact = onCameraImpact(handleCameraImpact)
+  document.addEventListener('visibilitychange', onResultVisibilityChange)
   void bootstrapResult()
 })
 
@@ -811,6 +1095,11 @@ async function bootstrapResult() {
 
 onUnmounted(() => {
   clearStepTimers()
+  unsubImpact?.()
+  document.removeEventListener('visibilitychange', onResultVisibilityChange)
+  if (camTimer) clearTimeout(camTimer)
+  if (hitstopTimer) clearTimeout(hitstopTimer)
+  if (flashTimer) clearTimeout(flashTimer)
 })
 
 watch(
@@ -900,8 +1189,17 @@ const sequenceBusy = computed(
 
     <div
       v-if="result"
-      class="relative z-10 mx-auto flex w-full max-w-[1080px] min-h-0 flex-1 flex-col overflow-hidden"
+      class="game-camera-stage relative z-10 mx-auto flex w-full max-w-[1080px] min-h-0 flex-1 flex-col overflow-hidden"
+      :class="[camClass, hitstopActive ? 'hitstop-invert' : '']"
     >
+      <FxParticleCanvas :ambient="true" :heat="comboHeat" />
+      <div
+        v-if="screenFlash"
+        :key="`res-flash-${screenFlash.key}`"
+        class="fx-screen-flash"
+        :class="`fx-screen-flash--${screenFlash.tone}`"
+        aria-hidden="true"
+      />
       <FxConfetti
         v-if="showConfetti"
         class="fixed inset-0 z-20 pointer-events-none"
@@ -1047,7 +1345,9 @@ const sequenceBusy = computed(
             <div
               class="result-compare__side flex min-w-0 flex-1 flex-col items-center gap-1.5 sm:max-w-[11rem]"
               :class="
-                calcDone || holdingBeforeSlam ? 'opacity-100' : 'opacity-40'
+                displayTotal != null || calcDone || holdingBeforeSlam
+                  ? 'opacity-100'
+                  : 'opacity-40'
               "
             >
               <span class="text-[10px] tracking-wider text-sand-dim"
@@ -1055,15 +1355,27 @@ const sequenceBusy = computed(
               >
               <div class="flex h-6 items-center gap-1.5 sm:h-7">
                 <span
+                  v-if="totalRevealDone"
                   class="chip text-[10px]"
                   :class="result.bidderWins ? 'chip-gold' : 'chip-teal'"
                 >
                   {{ result.bidderWins ? '宣言側' : 'コヨーテ' }}
                 </span>
+                <span
+                  v-else-if="liveComboCount > 0"
+                  class="chip chip-gold font-num text-[10px] font-black"
+                >
+                  COMBO ×{{ liveComboCount }}
+                </span>
               </div>
               <span
-                class="font-display text-4xl font-bold tabular-nums text-gold-100 sm:text-5xl"
+                :key="`tot-${totalPopKey}`"
+                class="font-num text-4xl font-black tabular-nums text-gold-100 sm:text-5xl"
                 :class="[
+                  counterBlazing ? 'total-counter--blazing' : '',
+                  !totalRevealDone && displayTotal != null
+                    ? 'total-counter--tick'
+                    : '',
                   holdingBeforeSlam ? 'total-hold-pulse' : '',
                   totalRevealDone ? 'total-slam' : '',
                   totalRevealDone &&
@@ -1090,8 +1402,22 @@ const sequenceBusy = computed(
             </div>
           </div>
 
+          <!-- Live scoring callout during Balatro combo -->
+          <div
+            v-if="liveCallout && !totalRevealDone"
+            class="mt-3 flex justify-center sm:mt-4"
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              class="showdown-callout"
+              :class="`showdown-callout--${liveCalloutTone}`"
+            >
+              {{ liveCallout }}
+            </span>
+          </div>
           <p
-            v-if="totalRevealDone"
+            v-else-if="totalRevealDone"
             class="result-compare__reason mt-3 text-sm text-sand-dim sm:mt-4"
           >
             {{ comparisonReason }}
@@ -1149,41 +1475,38 @@ const sequenceBusy = computed(
                 class="flex items-center justify-end gap-1.5 font-display text-sm tabular-nums text-sand sm:text-base"
               >
                 <template v-if="heartSlots.mode === 'full'">
-                  <span class="inline-flex gap-0.5" aria-hidden="true">
+                  <span class="inline-flex items-center gap-1" aria-hidden="true">
                     <span
                       v-for="i in heartSlots.before"
                       :key="`b-${i}`"
-                      class="leading-none"
+                      class="life-gem"
                       :class="
                         i > heartSlots.after
-                          ? 'life-heart-lost text-rose-400/90'
-                          : 'text-rose-400'
+                          ? 'life-gem--shattered life-heart-lost'
+                          : ''
                       "
-                      >{{ i > heartSlots.after ? '♡' : '♥' }}</span
-                    >
+                    />
                   </span>
                   <span class="text-sand-dim">→</span>
-                  <span class="inline-flex gap-0.5" aria-hidden="true">
+                  <span class="inline-flex items-center gap-1" aria-hidden="true">
                     <template v-if="heartSlots.after > 0">
                       <span
                         v-for="i in heartSlots.after"
                         :key="`a-${i}`"
-                        class="leading-none text-rose-400"
-                        >♥</span
-                      >
+                        class="life-gem"
+                      />
                     </template>
-                    <span v-else class="text-sand-dim">0</span>
+                    <span v-else class="font-num font-bold text-sand-dim">0</span>
                   </span>
                 </template>
                 <template v-else>
                   <span
                     v-for="i in lifeLossAmount"
                     :key="`lo-${i}`"
-                    class="life-heart-lost text-lg leading-none text-rose-400"
+                    class="life-gem life-gem--shattered life-heart-lost"
                     :style="{ animationDelay: `${(i - 1) * 0.1}s` }"
                     aria-hidden="true"
-                    >♥</span
-                  >
+                  />
                 </template>
               </div>
               <p class="mt-0.5 text-[11px] text-sand-dim sm:text-xs">
@@ -1239,15 +1562,19 @@ const sequenceBusy = computed(
               <li
                 v-for="{ card, index } in visibleCardEntries"
                 :key="`${card.playerId}-${index}`"
+                :ref="(el) => setCardItemEl(index, el)"
                 class="result-card-item"
                 :class="[
                   isCardVisible(index) ||
+                  isCardHeartbeat(index) ||
                   isFaceOpen(card, index) ||
                   isRedrawStripActive(card, index)
                     ? 'result-card-item--in'
                     : 'result-card-item--wait',
                   card.isSelf ? 'reveal-seat--self' : '',
                   isZooming(card, index) ? 'redraw-open-slot--active' : '',
+                  isCardScoring(index) ? 'result-card-item--scoring' : '',
+                  isCardShattered(index) ? 'result-card-item--shattered' : '',
                 ]"
               >
                 <div class="result-card-item__meta">
@@ -1299,6 +1626,8 @@ const sequenceBusy = computed(
                             size="md"
                             :revealed="true"
                             :emphasis="card.isSelf ? 'self' : 'special'"
+                            :scoring="isCardScoring(index)"
+                            :shattered="isCardShattered(index)"
                             opened-from-redraw
                             :face-open="true"
                           />
@@ -1314,6 +1643,9 @@ const sequenceBusy = computed(
                     size="md"
                     :revealed="isCardVisible(index)"
                     :emphasis="cardEmphasis(card)"
+                    :scoring="isCardScoring(index)"
+                    :shattered="isCardShattered(index)"
+                    :heartbeat="isCardHeartbeat(index)"
                   />
                 </div>
 

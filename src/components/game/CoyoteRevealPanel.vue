@@ -80,34 +80,43 @@ const emit = defineEmits<{
         札を公開
       </p>
 
-      <!-- Desktop: avatar + names; Mobile: text-only line (snapshot-identical) -->
+      <!-- Desktop: avatar + names showdown pill; Mobile: compact showdown line -->
       <div
         v-if="variant === 'desktop'"
-        class="flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-sand-dim"
+        class="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-gold-400/30 bg-night-950/75 px-4 py-1.5 text-sm text-sand-dim shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
       >
-        <!-- div not p: PlayerAvatar is a block; p+div breaks the line in some browsers -->
-        <span class="inline-flex items-center gap-1.5 font-medium text-sand">
+        <span class="inline-flex items-center gap-1.5 font-semibold text-gold-50">
           <PlayerAvatar
             :avatar="banner.challengerAvatar"
             :avatar-src="banner.challengerAvatarSrc"
             :name="banner.challengerName"
             size="sm"
             hide-name
+            highlighted
           />
           {{ banner.challengerName }}
         </span>
-        <span class="inline-flex items-baseline gap-1 whitespace-nowrap">
-          <span aria-hidden="true">→</span>
-          <span class="font-display font-bold text-gold-200">{{
+        <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span class="font-num text-xs font-black tracking-widest text-rose-400" aria-hidden="true">VS</span>
+          <span class="rounded-md border border-gold-400/50 bg-night-900 px-2 py-0.5 font-num text-base font-black text-gold-200">{{
             banner.bid
           }}</span>
-          <span>（{{ banner.bidderName }}）</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5 font-medium text-sand">
+          <PlayerAvatar
+            :avatar="banner.bidderAvatar"
+            :avatar-src="banner.bidderAvatarSrc"
+            :name="banner.bidderName"
+            size="sm"
+            hide-name
+          />
+          {{ banner.bidderName }}
         </span>
       </div>
-      <p v-else class="text-xs leading-relaxed text-sand-dim">
-        <span class="font-medium text-sand">{{ banner.challengerName }}</span>
-        →
-        <span class="font-display font-bold text-gold-200">{{ banner.bid }}</span>
+      <p v-else class="rounded-full border border-gold-400/25 bg-night-950/70 px-3 py-1 text-xs leading-relaxed text-sand-dim">
+        <span class="font-semibold text-gold-100">{{ banner.challengerName }}</span>
+        <span class="mx-1 font-num text-[10px] font-black text-rose-400">VS</span>
+        <span class="font-num font-black text-gold-200">{{ banner.bid }}</span>
         （{{ banner.bidderName }}）
       </p>
 
@@ -130,11 +139,12 @@ const emit = defineEmits<{
         <li
           v-for="(card, i) in revealCards"
           :key="`${card.playerId}-${i}`"
-          class="flex flex-col items-center rounded-xl border border-gold-400/10 bg-night-900/50"
+          class="flex flex-col items-center rounded-xl border border-gold-400/20 bg-gradient-to-b from-night-800/80 to-night-950/90 shadow-[0_6px_18px_rgba(0,0,0,0.45)] transition duration-200"
           :class="[
             variant === 'mobile' ? 'px-1 py-2' : 'px-1.5 py-2.5',
-            card.isSelf ? 'ring-2 ring-teal-soft/55 reveal-seat--self' : '',
+            card.isSelf ? 'ring-2 ring-teal-soft/65 reveal-seat--self' : '',
             i < revealedCount ? '' : 'opacity-40',
+            card.isSelf && i === revealedCount ? 'reveal-seat--self-wait' : '',
           ]"
         >
           <PlayerAvatar

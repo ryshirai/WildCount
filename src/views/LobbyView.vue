@@ -5,9 +5,12 @@ import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppToast from '@/components/common/AppToast.vue'
 import AvatarPicker from '@/components/common/AvatarPicker.vue'
+import FxParticleCanvas from '@/components/common/FxParticleCanvas.vue'
 import FxSparkleBurst from '@/components/common/FxSparkleBurst.vue'
 import HelpModal from '@/components/common/HelpModal.vue'
 import MockBadge from '@/components/common/MockBadge.vue'
+import { playSfx } from '@/audio'
+import { emitParticleBurst } from '@/utils/fxBus'
 import ChatPanel from '@/components/game/ChatPanel.vue'
 import FloatingReactionsHost from '@/components/game/FloatingReactionsHost.vue'
 import PlayerAvatar from '@/components/game/PlayerAvatar.vue'
@@ -311,7 +314,20 @@ async function bootstrapOnline() {
   }
 }
 
-async function copyCode() {
+async function copyCode(ev?: MouseEvent) {
+  playSfx('ui_tick', { pitch: 1.15 })
+  const target = ev?.currentTarget
+  if (target instanceof HTMLElement) {
+    const r = target.getBoundingClientRect()
+    emitParticleBurst({
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+      count: 14,
+      palette: 'gold',
+      speed: 5.4,
+      gravity: 0.2,
+    })
+  }
   try {
     await navigator.clipboard.writeText(roomCode.value)
     copied.value = true
@@ -324,9 +340,25 @@ async function copyCode() {
   }
 }
 
-function toggleReady() {
+function toggleReady(ev?: MouseEvent) {
   if (!isOnline.value) return
-  onlineGame.setReady(!selfReady.value)
+  const nextReady = !selfReady.value
+  playSfx('ui_tick', { pitch: nextReady ? 1.18 : 0.9 })
+  if (nextReady) {
+    const target = ev?.currentTarget
+    if (target instanceof HTMLElement) {
+      const r = target.getBoundingClientRect()
+      emitParticleBurst({
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        count: 16,
+        palette: 'cyan',
+        speed: 5.8,
+        gravity: 0.2,
+      })
+    }
+  }
+  onlineGame.setReady(nextReady)
 }
 
 function startGame() {
@@ -636,6 +668,8 @@ watch(
     Priority: participants → ready → capacity → code → start → chat → settings → profile.
   -->
   <div class="page-fixed desert-bg safe-x">
+    <FxParticleCanvas :ambient="true" :heat="allReady ? 'warm' : 'none'" />
+
     <AppHeader :sticky="false">
       <template #actions>
         <button
@@ -694,25 +728,27 @@ watch(
           </button>
         </div>
 
-        <!-- Compact room header: code + copy + capacity (one row on PC) -->
+        <!-- Horizontal room code hero: embossed code plate + copy + capacity -->
         <header
-          class="mb-4 flex flex-col gap-2 rounded-2xl border border-gold-400/20 bg-night-800/70 px-3 py-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3"
+          class="rf-lobby-hero mb-4 flex flex-col gap-2.5 px-3.5 py-3 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5"
           aria-label="ルーム情報"
         >
           <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span class="shrink-0 text-[11px] text-sand-dim sm:text-xs">
+            <span
+              class="shrink-0 text-[11px] font-semibold tracking-wider text-gold-300/85 sm:text-xs"
+            >
               ルームコード
             </span>
             <span
-              class="font-mono text-xl font-bold tracking-[0.22em] text-gold-200 sm:text-2xl sm:tracking-[0.28em]"
+              class="rf-code-plate font-num text-xl font-extrabold tracking-[0.24em] text-gold-100 sm:text-2xl sm:tracking-[0.28em]"
             >
               {{ roomCode }}
             </span>
             <button
               type="button"
-              class="btn-ghost btn-sm relative shrink-0"
-              :class="copied ? 'copy-flash' : ''"
-              @click="copyCode"
+              class="btn-ghost btn-sm relative shrink-0 border-gold-400/35 hover:border-gold-300/60"
+              :class="copied ? 'copy-flash border-gold-300/70 text-gold-100' : ''"
+              @click="copyCode($event)"
             >
               <FxSparkleBurst v-if="copied" density="sm" palette="gold" />
               {{ copied ? 'コピー済み' : 'コピー' }}
@@ -721,12 +757,16 @@ watch(
           <div
             class="flex flex-wrap items-center gap-2 text-xs sm:justify-end sm:text-sm"
           >
-            <span class="chip chip-muted !py-0.5">
+            <span class="chip chip-gold !py-0.5 font-num">
               参加者 {{ players.length }}/{{ maxPlayers }}
             </span>
             <span
-              class="chip !py-0.5"
-              :class="allReady ? 'chip-teal' : 'chip-muted'"
+              class="chip !py-0.5 font-num"
+              :class="
+                allReady
+                  ? 'chip-teal shadow-[0_0_14px_rgba(46,230,214,0.28)]'
+                  : 'chip-muted'
+              "
             >
               準備 {{ readyCount }}/{{ players.length || 0 }}
             </span>
@@ -767,19 +807,17 @@ watch(
               <li
                 v-for="p in players"
                 :key="p.id"
-                class="lobby-join-in relative flex flex-col items-center rounded-xl border bg-night-900/45 px-2.5 py-3.5 sm:px-3 sm:py-4"
+                class="lobby-join-in rf-lobby-seat relative flex flex-col items-center rounded-2xl px-2.5 py-3.5 sm:px-3 sm:py-4"
                 :class="[
-                  p.isReady
-                    ? 'lobby-seat--ready border-teal-soft/45 shadow-[0_0_0_1px_rgba(42,138,138,0.18)]'
-                    : 'border-gold-400/15',
-                  p.isSelf && !p.isReady ? 'ring-1 ring-teal-soft/35' : '',
+                  p.isReady ? 'rf-lobby-seat--ready lobby-seat--ready' : '',
+                  p.isSelf && !p.isReady ? 'ring-1 ring-teal-soft/40' : '',
                   isOnline && 'connected' in p && !p.connected
                     ? 'opacity-50'
                     : '',
                 ]"
               >
                 <!-- Ready check badge on avatar -->
-                <div class="relative mb-1">
+                <div class="relative mb-1.5">
                   <PlayerAvatar
                     :avatar="p.avatar"
                     :avatar-src="p.avatarSrc"
@@ -792,7 +830,7 @@ watch(
                   <span
                     v-if="p.isReady"
                     :key="`${p.id}-ready-badge-${p.isReady}`"
-                    class="lobby-ready-pop absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-teal-deep text-[11px] font-bold text-gold-100 ring-2 ring-night-900"
+                    class="lobby-ready-pop rf-ready-badge absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black ring-2 ring-night-900"
                     aria-hidden="true"
                     title="準備完了"
                   >
@@ -802,7 +840,7 @@ watch(
 
                 <p
                   class="max-w-full truncate text-center text-sm font-semibold leading-tight"
-                  :class="p.isSelf ? 'text-teal-soft' : 'text-sand'"
+                  :class="p.isSelf ? 'text-[#92fff6]' : 'text-sand'"
                 >
                   {{ p.name }}
                 </p>
@@ -812,23 +850,23 @@ watch(
                 >
                   <span
                     v-if="p.isHost"
-                    class="rounded bg-gold-400/20 px-1.5 py-0.5 text-[10px] font-medium text-gold-200"
+                    class="rounded-full border border-gold-400/40 bg-gold-400/20 px-1.5 py-0.5 text-[10px] font-bold text-gold-100"
                   >
                     ホスト
                   </span>
                   <span
                     v-if="isOnline && 'connected' in p && !p.connected"
-                    class="rounded bg-night-700 px-1.5 py-0.5 text-[10px] text-sand-dim"
+                    class="rounded-full bg-night-700 px-1.5 py-0.5 text-[10px] text-sand-dim"
                   >
                     切断
                   </span>
                   <span
                     :key="`${p.id}-ready-${p.isReady}`"
-                    class="rounded px-1.5 py-0.5 text-[10px]"
+                    class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                     :class="
                       p.isReady
-                        ? 'lobby-ready-pop bg-teal-deep/45 text-teal-soft'
-                        : 'bg-night-700/80 text-sand-dim'
+                        ? 'lobby-ready-pop border border-[#42f5e6]/45 bg-[#126b6e]/55 text-[#b4fff8]'
+                        : 'border border-gold-400/15 bg-night-800/80 text-sand-dim'
                     "
                   >
                     {{ p.isReady ? '準備OK' : '待機中' }}
@@ -836,19 +874,19 @@ watch(
                 </div>
               </li>
 
-              <!-- Empty seats: waiting, not actionable “+” -->
+              <!-- Empty seats: etched velvet slot waiting for players -->
               <li
                 v-for="n in emptySeatCount"
                 :key="`empty-${n}`"
-                class="flex flex-col items-center justify-center rounded-xl border border-dashed border-gold-400/12 bg-night-900/15 px-2.5 py-4 text-center sm:py-5"
+                class="rf-lobby-seat--empty flex flex-col items-center justify-center rounded-2xl px-2.5 py-4 text-center sm:py-5"
               >
                 <span
-                  class="mb-2 flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-gold-400/20 bg-night-900/30 text-sand-dim/50 sm:h-14 sm:w-14"
+                  class="mb-2 flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-gold-400/22 bg-night-950/40 text-gold-300/35 sm:h-14 sm:w-14"
                   aria-hidden="true"
                 >
-                  <span class="text-lg opacity-60">·</span>
+                  <span class="text-sm opacity-75">✦</span>
                 </span>
-                <span class="text-[11px] text-sand-dim/80">参加待ち</span>
+                <span class="text-[11px] text-sand-dim/75">参加待ち</span>
               </li>
             </ul>
           </section>
@@ -858,9 +896,9 @@ watch(
             v-if="isOnline"
             class="order-2 flex min-w-0 flex-col gap-3 md:order-none md:gap-3 lg:gap-4"
           >
-            <!-- Room settings: tags only; full panels in modal -->
+            <!-- Room settings: Royal Fever tags card; full panels in modal -->
             <section
-              class="overflow-hidden rounded-2xl border border-gold-400/20 bg-night-800/70"
+              class="rf-surface overflow-hidden transition hover:border-gold-300/45"
               aria-label="ルーム設定"
             >
               <button
@@ -872,18 +910,18 @@ watch(
               >
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-semibold text-gold-200">ルーム設定</p>
-                  <div class="mt-1.5 flex flex-wrap gap-1.5">
+                  <div class="mt-2 flex flex-wrap gap-1.5">
                     <span
                       v-for="(tag, i) in settingsTags"
                       :key="`${tag}-${i}`"
-                      class="inline-flex rounded-full border border-gold-400/20 bg-night-900/50 px-2 py-0.5 text-[10px] font-medium text-sand-dim sm:text-[11px]"
+                      class="rf-setting-tag"
                     >
                       {{ tag }}
                     </span>
                   </div>
                 </div>
-                <span class="shrink-0 pt-0.5 text-xs text-sand-dim">
-                  {{ isHost ? '変更' : '設定を見る' }}
+                <span class="shrink-0 pt-0.5 text-xs font-medium text-gold-200/85">
+                  {{ isHost ? '変更 ›' : '詳細 ›' }}
                 </span>
               </button>
             </section>
@@ -910,9 +948,9 @@ watch(
       </div>
     </div>
 
-    <!-- Sticky action bar: profile (aux) · ready · start · dissolve (danger, right) -->
+    <!-- Sticky action dock: profile (aux) · ready · start · dissolve (danger, right) -->
     <div
-      class="z-20 shrink-0 border-t border-gold-400/15 bg-night-900/95 backdrop-blur-md safe-bottom"
+      class="rf-lobby-dock z-20 shrink-0 backdrop-blur-md safe-bottom"
       role="region"
       aria-label="ロビー操作"
     >
@@ -922,11 +960,11 @@ watch(
         <!-- Compact profile summary (online only) — auxiliary, not hero -->
         <div
           v-if="isOnline"
-          class="flex min-w-0 items-center gap-2.5 rounded-xl border border-gold-400/12 bg-night-900/40 px-2.5 py-1.5 md:max-w-[12rem] md:shrink-0 lg:max-w-[14rem]"
+          class="flex min-w-0 items-center gap-2.5 rounded-xl border border-gold-400/20 bg-night-950/65 px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,246,207,0.08)] md:max-w-[12rem] md:shrink-0 lg:max-w-[14rem]"
         >
           <button
             type="button"
-            class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-teal-soft/50 bg-night-900/80 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50"
+            class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-teal-soft/65 bg-night-900/80 shadow-[0_0_10px_rgba(46,230,214,0.28)] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="onlineGame.connection !== 'open'"
             :aria-label="`${selectedAvatarMeta.name} — プロフィールを変更`"
             @click="openProfileEdit"
@@ -963,9 +1001,13 @@ watch(
             v-if="isOnline"
             type="button"
             class="w-full sm:w-auto sm:min-w-[8.5rem]"
-            :class="selfReady ? 'btn-ghost' : 'btn-teal'"
+            :class="
+              selfReady
+                ? 'btn-ghost border-[#42f5e6]/45 text-[#b4fff8]'
+                : 'btn-teal'
+            "
             :disabled="onlineGame.connection !== 'open'"
-            @click="toggleReady"
+            @click="toggleReady($event)"
           >
             {{ selfReady ? '✓ 準備OK' : '準備完了' }}
           </button>
@@ -977,7 +1019,7 @@ watch(
               class="w-full sm:min-w-[11rem]"
               :class="
                 canStart && !starting
-                  ? 'btn-gold'
+                  ? 'btn-gold rf-start-ready'
                   : 'btn-ghost opacity-70'
               "
               :disabled="!canStart || starting"

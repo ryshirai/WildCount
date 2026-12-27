@@ -128,11 +128,29 @@
 
 ---
 
+## 商用デザイン＆ドーパミン演出リニューアル（Phase V）
+
+正本: **`docs/commercial-redesign-plan.md`** · モック: `docs/mockups/commercial-design-mock.html`  
+確定方針: **案A「Royal Fever（月夜カジノ）」ベース ＋ 案C「Neon Overdrive」寄りの演出キレ ＋ ハイブリッド SFX（軽快シンセ磨き＋見せ場のみ録音音源優先）**。ルール / Worker 非変更。
+
+| ID | 状態 | 内容 | メモ |
+|----|------|------|------|
+| **V1** | done | 対戦テーブル＆マテリアル刷新 | 3層真鍮・木・エメラルド卓 / 手番スポットライト / 物理3Dカード（ホイル・チルト）/ ライフ宝石 / HEAT炎上コア / 立体操作ドック |
+| **V2** | done | 宣言スマッシュ＆マイクロ・ドーパミン | 軽量 Canvas パーティクル統合 / ステッパー連打火花＆コンボ音階 / ヒットストップ・カメラパンチ / 特殊能力 FX |
+| **V3** | done | COYOTE! 対決カットイン → Balatro 式ライブ加算コンボ公開 | 3本爪スラッシュ＆対決ホールド（2.4s・スキップ可）/ 1枚ずつ加算 / MAX→0 粉砕 / 自札`?` 3Dオープン / ×2 倍化炎上 |
+| **V4** | done | ハイブリッド SFX エンジン | `public/sfx/{id}.mp3(.ogg)` 優先ローダー＋自動フォールバック / 現行 `sfxSynth.ts` を重くならない軽快＆キレ重視へ磨き |
+| **V5** | done | ホーム・ロビーの商用グレード統一＆仕上げ | タイトルロゴ演出・立体CTA・ロビー席カード統一 / FHD・スマホ密度検証 |
+
+**Phase V は完了**（正本: `docs/commercial-redesign-plan.md`）。
+
+---
+
 ## 直近のおすすめ着手順
 
 1. **HOLD-5** — `https://wildcount.rysh.dev`（Pages + Worker `/api/*`）。手順は `docs/deploy.md`。実行はユーザー確認後  
-2. UX-2（ホスト移譲カウントダウン）・TEST-1 / OPS-1 は任意
-3. idea: 席ごと持ち時間（UX-16）
+2. 任意: `public/sfx/` へ見せ場用録音音源（`.mp3`）配置（命名規則は `public/sfx/README.md`）
+3. UX-2（ホスト移譲カウントダウン）・TEST-1 / OPS-1 は任意
+4. idea: 席ごと持ち時間（UX-16）
 
 ---
 
@@ -143,4 +161,4 @@
 3. Phase 1 スライスの ID（P1-x）は `phase1-multiplayer.md` §10 と揃える  
 4. エクストラルールの ID（ER-x）は `docs/extra-rules.md` §4 と揃える  
 
-最終更新: 2026-07-20（UX-18: 場カード説明 tooltip）
+最終更新: 2026-12-27（Phase V1–V5: 商用デザイン＆ドーパミン演出リニューアル完了）

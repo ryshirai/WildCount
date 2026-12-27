@@ -1093,6 +1093,8 @@ export function useGameSession() {
         challengerAvatar: mockResult.challengerAvatar,
         challengerAvatarSrc: mockResult.challengerAvatarSrc,
         bidderName: mockResult.bidderName,
+        bidderAvatar: mockResult.bidderAvatar,
+        bidderAvatarSrc: mockResult.bidderAvatarSrc,
         bidValue: mockResult.bidValue,
       })
       return

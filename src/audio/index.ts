@@ -9,8 +9,16 @@ export {
   silenceSfx,
   __setSfxEngineForTests,
   type SfxPlayResult,
+  type SfxPlaySource,
   type SfxEngineOptions,
 } from './sfxEngine'
+export {
+  SfxSampleLoader,
+  playSampleBuffer,
+  isAcceptableAudioContentType,
+  type SampleLoadStatus,
+  type SfxSampleLoaderOptions,
+} from './sfxSampleLoader'
 export {
   loadSfxSettings,
   saveSfxSettings,
@@ -32,6 +40,7 @@ export {
 } from './sfxPolicy'
 export {
   SFX_CATALOG,
+  SAMPLE_SHOWCASE_IDS,
   type SfxId,
   type SfxCategory,
   type SfxPriority,
